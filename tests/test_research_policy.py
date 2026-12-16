@@ -329,6 +329,32 @@ class AndroidConfigAndBridgeTests(unittest.TestCase):
             if injected_bs4:
                 sys.modules.pop("bs4", None)
 
+    def test_dns_utils_normalizes_email_and_url_inputs(self):
+        import importlib.util
+
+        injected_dns = False
+        injected_httpx = False
+        if importlib.util.find_spec("dns") is None:
+            sys.modules["dns"] = MagicMock()
+            sys.modules["dns.resolver"] = MagicMock()
+            injected_dns = True
+        if importlib.util.find_spec("httpx") is None:
+            sys.modules["httpx"] = MagicMock()
+            injected_httpx = True
+
+        try:
+            from app.engine.dns_utils import normalize_domain_input
+
+            self.assertEqual(normalize_domain_input("nbizacc@gmail.com"), "gmail.com")
+            self.assertEqual(normalize_domain_input("https://www.ExampleCo.io:8443/team"), "exampleco.io")
+            self.assertEqual(normalize_domain_input("  TryCompany.com. "), "trycompany.com")
+        finally:
+            if injected_dns:
+                sys.modules.pop("dns.resolver", None)
+                sys.modules.pop("dns", None)
+            if injected_httpx:
+                sys.modules.pop("httpx", None)
+
 
 if __name__ == "__main__":
     unittest.main()

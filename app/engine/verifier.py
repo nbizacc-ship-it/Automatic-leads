@@ -2,11 +2,11 @@ import asyncio
 import json
 import re
 import shlex
-import dns.resolver
 from email_validator import validate_email, EmailNotValidError
 from typing import Dict, Any, List, Optional
 import aiosmtplib
 from app.database import get_db_connection
+from app.engine.dns_utils import query_mx_hosts
 
 DISPOSABLE_DOMAINS = {
     "mailinator.com", "guerrillamail.com", "tempmail.com", "10minutemail.com",
@@ -58,16 +58,7 @@ def generate_email_permutations(first_name: str, last_name: str, domain: str) ->
 
 async def get_mx_records(domain: str) -> List[str]:
     """Performs async DNS MX record lookup, sorted by preference."""
-    loop = asyncio.get_running_loop()
-    try:
-        def _resolve():
-            answers = dns.resolver.resolve(domain, "MX")
-            records = sorted(answers, key=lambda r: r.preference)
-            return [str(r.exchange).rstrip(".") for r in records]
-
-        return await loop.run_in_executor(None, _resolve)
-    except Exception:
-        return []
+    return await query_mx_hosts(domain)
 
 
 async def verify_email_smtp(email: str, timeout: float = 2.0) -> Dict[str, Any]:
