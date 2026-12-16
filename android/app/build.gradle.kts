@@ -4,11 +4,8 @@ plugins {
     id("com.chaquo.python")
 }
 
-val generatedPythonDir = layout.buildDirectory.dir("generated/openexplee/python")
-val generatedAssetsDir = layout.buildDirectory.dir("generated/openexplee/assets")
-
 val syncOpenExpleePython by tasks.registering(Sync::class) {
-    into(generatedPythonDir)
+    into(layout.projectDirectory.dir("src/main/python"))
     from("../../app") {
         into("app")
         exclude("static/**")
@@ -21,29 +18,23 @@ val syncOpenExpleePython by tasks.registering(Sync::class) {
 }
 
 val syncOpenExpleeAssets by tasks.registering(Sync::class) {
-    into(generatedAssetsDir.map { it.dir("openexplee_static") })
+    into(layout.projectDirectory.dir("src/main/assets/openexplee_static"))
     from("../../app/static")
 }
 
 android {
     namespace = "com.openexplee.app"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.openexplee.app"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
-        }
-    }
-
-    sourceSets {
-        getByName("main") {
-            assets.srcDir(generatedAssetsDir)
         }
     }
 
@@ -72,11 +63,6 @@ chaquopy {
         version = "3.11"
         pip {
             install("-r", file("../../app-requirements-android.txt").absolutePath)
-        }
-    }
-    sourceSets {
-        getByName("main") {
-            srcDir(generatedPythonDir)
         }
     }
 }
