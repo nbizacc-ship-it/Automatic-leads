@@ -1,0 +1,6 @@
+{
+  "name": "OpenExplee Research Lab",
+  "description": "Open-source AI B2B outbound engine and compliant Research Lab core for Android and desktop.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

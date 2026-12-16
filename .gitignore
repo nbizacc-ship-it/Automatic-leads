@@ -1,0 +1,17 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+data/
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite3
+.pytest_cache/
+venv/
+.playwright-cli/
+

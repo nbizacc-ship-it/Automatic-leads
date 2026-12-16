@@ -1,0 +1,2791 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenExplee — Open-Source AI B2B Outreach & Discovery</title>
+  <script>
+    // Silence harmless Tailwind CDN development advisory in browser console
+    const _origWarn = console.warn;
+    console.warn = function (...args) {
+      if (args[0] && typeof args[0] === 'string' && args[0].includes('cdn.tailwindcss.com')) return;
+      _origWarn.apply(console, args);
+    };
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .glass-panel {
+      background: rgba(18, 24, 38, 0.75);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Navigation Bar -->
+  <header class="border-b border-slate-800 bg-slate-900/80 sticky top-0 z-40 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div
+          class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <i data-lucide="send" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <span
+            class="text-xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-indigo-300 bg-clip-text text-transparent">OpenExplee</span>
+          <span
+            class="ml-2 text-xs uppercase px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 font-semibold border border-indigo-500/20">Self-Hosted</span>
+        </div>
+
+        <!-- Company / Workspace Selector (Matching Explee viktron.ai workspace selector) -->
+        <div class="hidden sm:flex items-center ml-2 pl-3 border-l border-slate-800">
+          <select id="global-workspace-select" onchange="switchWorkspace(this.value)"
+            class="bg-slate-900 border border-slate-700 hover:border-indigo-500 rounded-xl px-2.5 py-1 text-xs font-semibold text-slate-200 focus:outline-none transition cursor-pointer">
+            <option value="all">🏢 All Workspaces</option>
+            <option value="Viktron.ai" selected>⚡ Viktron.ai</option>
+            <option value="FindMyFuture">🎓 FindMyFuture</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex space-x-1 sm:space-x-2">
+        <button onclick="switchTab('dashboard')" id="tab-dashboard"
+          class="tab-btn px-3 py-2 rounded-lg text-sm font-medium transition text-indigo-400 bg-indigo-500/10">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 inline mr-1"></i> Dashboard
+        </button>
+        <button onclick="switchTab('campaigns')" id="tab-campaigns"
+          class="tab-btn px-3 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="sparkles" class="w-4 h-4 inline mr-1"></i> ICP Discovery
+        </button>
+        <button onclick="switchTab('research')" id="tab-research"
+          class="tab-btn px-3 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="flask-conical" class="w-4 h-4 inline mr-1"></i> Research Lab
+        </button>
+        <button onclick="switchTab('leads')" id="tab-leads"
+          class="tab-btn px-3 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="users" class="w-4 h-4 inline mr-1"></i> Leads & AI Copy
+        </button>
+        <button onclick="switchTab('mailbox')" id="tab-mailbox"
+          class="tab-btn px-3 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white hover:bg-slate-800 flex items-center gap-1.5">
+          <i data-lucide="inbox" class="w-4 h-4 inline"></i> Mailbox
+          <span id="nav-hot-badge"
+            class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 hidden">0</span>
+        </button>
+        <button onclick="switchTab('inboxes')" id="tab-inboxes"
+          class="tab-btn px-3 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="mail" class="w-4 h-4 inline mr-1"></i> Inboxes & Domains
+        </button>
+        <button onclick="switchTab('settings')" id="tab-settings"
+          class="tab-btn px-3 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="settings" class="w-4 h-4 inline mr-1"></i> Settings
+        </button>
+      </nav>
+
+      <div class="hidden sm:flex items-center space-x-3 text-xs text-slate-400">
+        <span
+          class="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span> Engine Online
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+
+    <!-- Notification Toast -->
+    <div id="toast"
+      class="hidden fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-xl flex items-center space-x-3 border text-sm transition-all">
+    </div>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="view-dashboard" class="space-y-8">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold text-white tracking-tight">Outreach Performance & Deliverability</h1>
+          <p class="text-slate-400 text-sm mt-1">Real-time health of your self-hosted AI lead discovery & sending
+            engine.</p>
+        </div>
+        <div class="flex gap-3">
+          <button
+            onclick="switchTab('campaigns'); setTimeout(() => document.getElementById('analyze-website-input')?.focus(), 100);"
+            class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition flex items-center space-x-2 shadow-lg shadow-indigo-600/20">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Onboard Company / New ICP</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Explee-Style "Decisions for Today" Banner (Matching Screenshot 1) -->
+      <div id="decisions-banner"
+        class="hidden p-4 rounded-2xl bg-gradient-to-r from-emerald-950/50 via-teal-950/30 to-slate-900 border border-emerald-500/40 flex items-center justify-between">
+        <div class="flex items-center gap-3.5">
+          <div class="relative flex items-center justify-center">
+            <span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping absolute"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          </div>
+          <div>
+            <h3 id="decisions-count-text" class="text-sm font-bold text-white flex items-center gap-2">
+              • 1 decision for today
+            </h3>
+            <p id="decisions-subtext" class="text-xs text-slate-400 mt-0.5">High-priority prospect responses and 1-click
+              follow-up nudges.</p>
+          </div>
+        </div>
+        <button onclick="openDecisionsModal()"
+          class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-950 transition flex items-center gap-1.5 cursor-pointer">
+          <span>Start</span> <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- KPI Metrics Cards (Replicating Explee's Core Live Tracking) -->
+      <div class="grid grid-cols-2 md:grid-cols-6 gap-3 sm:gap-4">
+        <div class="glass-panel p-4 rounded-2xl">
+          <div class="flex items-center justify-between text-slate-400 mb-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider">Total Leads</span>
+            <i data-lucide="target" class="w-4 h-4 text-indigo-400"></i>
+          </div>
+          <div id="metric-leads" class="text-2xl font-extrabold text-white">0</div>
+          <p class="text-[10px] text-slate-500 mt-1">From web crawlers</p>
+        </div>
+
+        <div class="glass-panel p-4 rounded-2xl">
+          <div class="flex items-center justify-between text-slate-400 mb-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider">Deliverable</span>
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div id="metric-verified" class="text-2xl font-extrabold text-emerald-400">0</div>
+          <p class="text-[10px] text-slate-500 mt-1">Passed MX + SMTP</p>
+        </div>
+
+        <div class="glass-panel p-4 rounded-2xl">
+          <div class="flex items-center justify-between text-slate-400 mb-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider">Emails Sent</span>
+            <i data-lucide="send" class="w-4 h-4 text-violet-400"></i>
+          </div>
+          <div id="metric-sent" class="text-2xl font-extrabold text-violet-400">0</div>
+          <p class="text-[10px] text-slate-500 mt-1">Dispatched</p>
+        </div>
+
+        <div class="glass-panel p-4 rounded-2xl border border-amber-500/30">
+          <div class="flex items-center justify-between text-slate-400 mb-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-300">Hot Leads 🔥</span>
+            <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
+          </div>
+          <div id="metric-hot" class="text-2xl font-extrabold text-amber-400">0</div>
+          <p class="text-[10px] text-slate-400 mt-1">Replies & interest</p>
+        </div>
+
+        <div class="glass-panel p-4 rounded-2xl border border-emerald-500/20">
+          <div class="flex items-center justify-between text-slate-400 mb-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Explee Saved</span>
+            <i data-lucide="dollar-sign" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div id="metric-saved" class="text-2xl font-extrabold text-emerald-400">$0.00</div>
+          <p class="text-[10px] text-slate-400 mt-1">$0.04/email toll eliminated</p>
+        </div>
+
+        <div class="glass-panel p-4 rounded-2xl">
+          <div class="flex items-center justify-between text-slate-400 mb-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider">Health</span>
+            <i data-lucide="activity" class="w-4 h-4 text-indigo-400"></i>
+          </div>
+          <div id="metric-health" class="text-2xl font-extrabold text-indigo-300">100%</div>
+          <p class="text-[10px] text-slate-500 mt-1">Warmup reputation</p>
+        </div>
+      </div>
+
+      <!-- Quick Campaign Overview Table -->
+      <div class="glass-panel rounded-2xl p-6">
+        <h2 class="text-lg font-bold text-white mb-4 flex items-center justify-between">
+          <span>Active Campaigns</span>
+          <button onclick="loadDashboard()" class="text-xs text-slate-400 hover:text-white flex items-center gap-1">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+          </button>
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="text-xs uppercase bg-slate-900/50 text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="py-3 px-4">Campaign Name</th>
+                <th class="py-3 px-4">ICP Query</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4">Leads</th>
+                <th class="py-3 px-4">Sent</th>
+                <th class="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="dashboard-campaigns-body" class="divide-y divide-slate-800/60">
+              <tr>
+                <td colspan="6" class="py-6 text-center text-slate-500">Loading campaigns...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CAMPAIGNS & ICP DISCOVERY -->
+    <section id="view-campaigns" class="hidden space-y-8">
+      <div class="glass-panel p-6 sm:p-8 rounded-2xl border border-indigo-500/20">
+        <div class="max-w-2xl">
+          <h2 class="text-xl font-bold text-white tracking-tight flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-5 h-5 text-indigo-400"></i>
+            <span>Create New ICP Discovery Campaign</span>
+          </h2>
+          <p class="text-slate-400 text-sm mt-1">
+            Enter your product website URL (like Explee does) to auto-extract your value proposition and target ICPs, or
+            describe your target customer in plain English.
+          </p>
+        </div>
+
+        <!-- Auto-Analyze My Company URL Banner (Like Explee) -->
+        <div class="mt-6 p-4 rounded-xl bg-indigo-950/40 border border-indigo-500/30 space-y-3">
+          <div class="flex flex-col sm:flex-row items-center gap-3">
+            <div class="flex-1 w-full">
+              <label class="block text-[11px] font-bold uppercase text-indigo-300 mb-1">Website URL (Explee 1-Click
+                Autopilot)</label>
+              <input type="url" id="analyze-website-input" value="https://viktron.ai"
+                placeholder="https://yourcompany.com"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-400">
+            </div>
+            <button type="button" onclick="handleAnalyzeWebsite()" id="btn-analyze-site"
+              class="w-full sm:w-auto mt-2 sm:mt-5 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs rounded-xl transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+              <i data-lucide="cpu" class="w-3.5 h-3.5"></i> Preview ICPs
+            </button>
+            <button type="button" onclick="handleLaunchAutopilot()" id="btn-autopilot"
+              class="w-full sm:w-auto mt-2 sm:mt-5 px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-xs rounded-xl transition flex items-center justify-center gap-1.5 shadow-md shadow-indigo-600/30 whitespace-nowrap">
+              <i data-lucide="zap" class="w-3.5 h-3.5"></i> Run Full Autopilot
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="text-xs text-slate-300">Send from (add it under Inboxes first)
+              <select id="autopilot-inbox" onfocus="fillAutopilotInboxes()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <option value="">Choose an inbox</option>
+              </select>
+            </label>
+            <label class="text-xs text-slate-300">Booking link (optional)
+              <input type="url" id="autopilot-booking" placeholder="https://cal.com/you/15min" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+            </label>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input type="checkbox" id="autopilot-autosend"
+              class="rounded bg-slate-900 border-slate-700 text-indigo-500">
+            <span>Send to verified leads automatically from the inbox above, and keep finding new ones</span>
+          </label>
+        </div>
+
+        <form id="form-create-campaign" onsubmit="handleCreateCampaign(event)" class="mt-6 space-y-4 max-w-3xl">
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Campaign Name</label>
+            <input type="text" id="camp-name" required placeholder="e.g. US B2B SaaS Founders Q2"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Natural Language ICP (Target
+              Audience)</label>
+            <textarea id="camp-icp" rows="2" required
+              placeholder="e.g. B2B SaaS companies in the United States building developer tools or developer APIs"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Target Industry / Niche</label>
+              <input type="text" id="camp-industry" value="Developer Tools & SaaS"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Your Product / Value
+                Proposition</label>
+              <input type="text" id="camp-value" required
+                placeholder="e.g. Automated CI/CD test acceleration cutting build times by 60%"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+          </div>
+
+          <button type="submit"
+            class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition flex items-center space-x-2 shadow-lg shadow-indigo-600/30">
+            <i data-lucide="search" class="w-4 h-4"></i>
+            <span>Launch AI Discovery & Enrichment</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Sellbird lead finder: what it found and where its contacts go -->
+      <div class="glass-panel p-6 rounded-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 class="text-base font-bold text-white">Sellbird lead finder</h3>
+          <button onclick="syncSellbird()" id="sellbird-sync-btn"
+            class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync now
+          </button>
+        </div>
+        <div id="sellbird-panel" class="text-xs text-slate-400">Loading Sellbird status...</div>
+      </div>
+
+      <!-- Existing Campaigns List -->
+      <div class="glass-panel p-6 rounded-2xl">
+        <h3 class="text-base font-bold text-white mb-4">All Campaigns</h3>
+        <div id="campaigns-list-container" class="space-y-4">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LEADS & AI COPY STUDIO -->
+    <section id="view-leads" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-white tracking-tight">Leads & AI Personalization Studio</h2>
+          <p class="text-slate-400 text-sm">Review scraped prospects, test email deliverability, and refine AI pitches.
+          </p>
+        </div>
+
+        <!-- Live Email Verification Widget -->
+        <div class="flex items-center gap-2">
+          <input type="email" id="test-verify-input" placeholder="test@targetdomain.com"
+            class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 w-56">
+          <button onclick="handleQuickVerify()"
+            class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Test Mailbox
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Verify Result Banner -->
+      <div id="verify-result-box" class="hidden p-4 rounded-xl text-xs flex items-center justify-between"></div>
+
+      <!-- Leads Table -->
+      <div class="glass-panel rounded-2xl p-6">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="text-xs uppercase bg-slate-900/50 text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="py-3 px-4">Company & Domain</th>
+                <th class="py-3 px-4">Contact Person</th>
+                <th class="py-3 px-4">Email & Verification</th>
+                <th class="py-3 px-4">AI Draft Preview</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="leads-table-body" class="divide-y divide-slate-800/60">
+              <tr>
+                <td colspan="6" class="py-6 text-center text-slate-500">No leads discovered yet. Launch an ICP campaign
+                  first!</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: OUTREACH MAILBOX & CONVERSATIONS (Explee-style Unified Inbox) -->
+    <section id="view-mailbox" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-white flex items-center gap-2">
+            <i data-lucide="inbox" class="w-5 h-5 text-indigo-400"></i> Outreach Mailbox & Conversations
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">
+            Real-time prospect threads, replies, and follow-ups via <code
+              class="text-indigo-300">outreach@getagentirl.online</code> with auto-CC to <code
+              class="text-slate-300">vikash@viktron.ai</code>.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="inline-flex p-1 bg-slate-900 border border-slate-800 rounded-xl">
+            <button onclick="filterMailbox('all')" id="btn-mail-all"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition">
+              All Threads
+            </button>
+            <button onclick="filterMailbox('hot')" id="btn-mail-hot"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+              🔥 Hot / Replies
+            </button>
+            <button onclick="filterMailbox('sent')" id="btn-mail-sent"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+              📤 Sent
+            </button>
+          </div>
+          <button onclick="loadMailbox()"
+            class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Two-Pane Layout: List + Conversation Thread -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[620px]">
+        <!-- Left Pane: Thread List (4 cols) -->
+        <div class="glass-panel p-4 rounded-2xl lg:col-span-5 flex flex-col space-y-3">
+          <div class="relative flex items-center">
+            <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 pointer-events-none"></i>
+            <input type="search" id="mailbox-search" name="openexplee_thread_search_term" autocomplete="new-password"
+              autocorrect="off" autocapitalize="off" spellcheck="false" oninput="handleMailboxSearch(event)"
+              placeholder="Search by prospect name, company or email..."
+              class="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-8 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+            <button id="btn-clear-mailbox-search" onclick="clearMailboxSearch()"
+              class="hidden absolute right-2.5 text-slate-400 hover:text-white p-0.5 rounded transition">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div id="mailbox-threads-container" class="flex-1 overflow-y-auto space-y-2 pr-1 max-h-[560px]">
+            <div class="py-12 text-center text-slate-500 text-xs">Loading conversations...</div>
+          </div>
+        </div>
+
+        <!-- Right Pane: Active Thread & Quick Reply (7 cols) -->
+        <div class="glass-panel p-6 rounded-2xl lg:col-span-7 flex flex-col justify-between" id="mailbox-detail-panel">
+          <div id="mailbox-detail-empty"
+            class="h-full flex flex-col items-center justify-center text-center p-8 space-y-3">
+            <div
+              class="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+              <i data-lucide="message-square" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-sm font-semibold text-white">Select a prospect thread</h3>
+            <p class="text-xs text-slate-400 max-w-sm">
+              Click any prospect on the left to review the full sent outreach copy, prospect reply status, and send
+              1-click follow-ups.
+            </p>
+          </div>
+
+          <!-- Active Conversation Body (Rendered Dynamically) -->
+          <div id="mailbox-detail-content" class="hidden space-y-4 flex-1 flex flex-col">
+            <!-- Prospect Header -->
+            <div class="flex items-start justify-between pb-4 border-b border-slate-800">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 id="thread-contact-name" class="text-base font-bold text-white">Tyler Green</h3>
+                  <span id="thread-hot-badge"
+                    class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">🔥
+                    Hot</span>
+                  <span id="thread-campaign-badge"
+                    class="px-2 py-0.5 rounded text-[10px] font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">FindMyFuture</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5">
+                  <span id="thread-job-title" class="text-slate-300">CTO</span> at <span id="thread-company"
+                    class="font-medium text-white">NexoFlow</span>
+                  (<a id="thread-email" href="#" class="text-indigo-400 hover:underline">tyler@nexoflow.tech</a>)
+                </p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="toggleHotTag()" id="btn-toggle-hot"
+                  class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition flex items-center gap-1">
+                  <i data-lucide="flame" class="w-3.5 h-3.5"></i> Hot
+                </button>
+                <button onclick="markMeetingBooked()"
+                  class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition flex items-center gap-1">
+                  <i data-lucide="calendar" class="w-3.5 h-3.5"></i> Booked
+                </button>
+              </div>
+            </div>
+
+            <!-- "Nudge Tyler?" Smart Action Card (matching Explee screenshot) -->
+            <div id="thread-nudge-card"
+              class="p-3.5 rounded-xl bg-gradient-to-r from-indigo-950/40 via-purple-950/20 to-slate-900 border border-indigo-500/30 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-400"></i> Nudge Prospect (AI Recommendation)
+                </span>
+                <span class="text-[11px] text-slate-400">Includes booking CTA</span>
+              </div>
+              <p id="thread-nudge-snippet"
+                class="text-xs text-slate-300 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800 font-mono text-[11px] leading-relaxed">
+                "Hi Tyler, Sounds good. Easiest is to grab a quick 15-minute slot here:
+                https://cal.viktron.ai/vikash/15min"
+              </p>
+              <div class="flex items-center gap-2 pt-1">
+                <button onclick="applyNudgeCopy()"
+                  class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition flex items-center gap-1">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i> Insert Nudge Into Composer
+                </button>
+                <button onclick="dismissNudgeCard()"
+                  class="px-2.5 py-1 rounded-lg text-xs text-slate-400 hover:text-white transition">
+                  Not needed
+                </button>
+              </div>
+            </div>
+
+            <!-- Thread Messages History -->
+            <div id="thread-messages-list" class="space-y-3 flex-1 overflow-y-auto max-h-[300px] pr-1">
+              <!-- Rendered dynamically -->
+            </div>
+
+            <!-- Reply Box -->
+            <div class="pt-3 border-t border-slate-800 space-y-2">
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span class="flex items-center gap-2">
+                  <span>From: <strong class="text-slate-200">outreach@getagentirl.online</strong></span>
+                  <span>Cc: <strong class="text-slate-200">vikash@viktron.ai</strong></span>
+                </span>
+                <button onclick="insertCalLink()"
+                  class="text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1">
+                  <i data-lucide="link" class="w-3 h-3"></i> + Add Cal.com Link
+                </button>
+              </div>
+
+              <textarea id="reply-body-input" rows="3" placeholder="Write your reply or follow-up note..."
+                class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 font-sans"></textarea>
+
+              <div class="flex items-center justify-between pt-1">
+                <span class="text-[11px] text-slate-500">
+                  Relayed via VPS Postfix (<code class="text-slate-400">100.120.229.126:25</code>) with DKIM/SPF
+                </span>
+                <button onclick="sendThreadReply()" id="btn-send-reply"
+                  class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-indigo-950 transition">
+                  <i data-lucide="send" class="w-3.5 h-3.5"></i> Send Reply
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: INBOXES & DOMAINS -->
+    <section id="view-inboxes" class="hidden space-y-8">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Add Inbox Card -->
+        <div class="glass-panel p-6 rounded-2xl lg:col-span-1 space-y-4">
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <i data-lucide="plus" class="w-4 h-4 text-indigo-400"></i> Connect Sending Inbox
+          </h2>
+          <p class="text-xs text-slate-400">
+            Connect secondary outreach accounts (Google Workspace, Microsoft 365, or Hyvor Relay).
+          </p>
+
+          <form id="form-add-inbox" onsubmit="handleAddInbox(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs uppercase text-slate-400 font-semibold mb-1">Provider</label>
+              <select id="inbox-provider" onchange="toggleProviderSettings()"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <option value="google">Google Workspace (Gmail)</option>
+                <option value="outlook">Microsoft 365 (Office 365)</option>
+                <option value="cf_worker">Cloudflare Email Worker (send_email)</option>
+                <option value="mailflare">Mailflare Workspace API (Cloudflare)</option>
+                <option value="hyvor">Hyvor Relay (Self-Hosted SMTP)</option>
+                <option value="custom">Custom SMTP Server</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs uppercase text-slate-400 font-semibold mb-1">Email Address</label>
+              <input type="email" id="inbox-email" required placeholder="alex@trycompany.com"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+            </div>
+
+            <div>
+              <label class="block text-xs uppercase text-slate-400 font-semibold mb-1">Sender Name</label>
+              <input type="text" id="inbox-name" required placeholder="Alex Morgan"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+            </div>
+
+            <div id="inbox-imap-wrap" class="hidden">
+              <label for="inbox-imap" class="block text-xs uppercase text-slate-400 font-semibold mb-1">IMAP Host
+                (to read replies)</label>
+              <input type="text" id="inbox-imap" placeholder="Same as SMTP host, with imap. for smtp."
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+            </div>
+
+            <div id="custom-smtp-fields" class="hidden space-y-3">
+              <div>
+                <label id="label-inbox-host" class="block text-xs uppercase text-slate-400 font-semibold mb-1">SMTP
+                  Host</label>
+                <input type="text" id="inbox-host" placeholder="smtp.yourdomain.com"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+              </div>
+              <div id="inbox-port-wrap">
+                <label class="block text-xs uppercase text-slate-400 font-semibold mb-1">SMTP Port</label>
+                <input type="number" id="inbox-port" value="587"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+              </div>
+            </div>
+
+            <div>
+              <label id="label-inbox-user" class="block text-xs uppercase text-slate-400 font-semibold mb-1">SMTP
+                Username</label>
+              <input type="text" id="inbox-user" required placeholder="alex@trycompany.com"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+            </div>
+
+            <div>
+              <label id="label-inbox-pass" class="block text-xs uppercase text-slate-400 font-semibold mb-1">App
+                Password / Password</label>
+              <input type="password" id="inbox-pass" required placeholder="••••••••••••"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+              <span id="hint-inbox-pass" class="text-[11px] text-slate-500 mt-1 block">For Google, use a 16-character
+                <b>App Password</b>.</span>
+            </div>
+
+            <div>
+              <label class="block text-xs uppercase text-slate-400 font-semibold mb-1">Reply-To Address (Your Real
+                Inbox)</label>
+              <input type="email" id="inbox-replyto" placeholder="e.g. vikash@viktron.ai"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+              <span class="text-[11px] text-slate-500 mt-0.5 block">Prospect replies go directly here.</span>
+            </div>
+
+            <div>
+              <label class="block text-xs uppercase text-slate-400 font-semibold mb-1">Master Notification CC
+                Email</label>
+              <input type="email" id="inbox-cc" placeholder="e.g. vikash@viktron.ai"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+              <span class="text-[11px] text-slate-500 mt-0.5 block">Automatically CC'd on every outbound dispatch (like
+                Explee).</span>
+            </div>
+
+            <div>
+              <label class="block text-xs uppercase text-slate-400 font-semibold mb-1">Daily Sending Quota</label>
+              <input type="number" id="inbox-quota" value="35"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+              <span class="text-[11px] text-slate-500 mt-1 block">Recommended: 30-40 per day to maintain
+                deliverability.</span>
+            </div>
+
+            <button type="submit"
+              class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition">
+              Add & Authenticate Inbox
+            </button>
+          </form>
+        </div>
+
+        <!-- Inboxes & DNS Deliverability Checker -->
+        <div class="lg:col-span-2 space-y-6">
+          <!-- Cloudflare API 1-Click Domain Setup -->
+          <div class="glass-panel p-6 rounded-2xl border border-orange-500/20">
+            <h3 class="text-sm font-bold text-white flex items-center justify-between">
+              <span class="flex items-center gap-2"><i data-lucide="cloud-lightning"
+                  class="w-4 h-4 text-orange-400"></i> Cloudflare API Automation (1-Click DNS & Routing)</span>
+            </h3>
+            <p class="text-xs text-slate-400 mt-1">Connect your Cloudflare API token to automatically configure SPF,
+              DMARC, MX, and forward all replies to <b>vikash@viktron.ai</b>.</p>
+
+            <div class="space-y-3 mt-4">
+              <div class="flex gap-2">
+                <input type="password" id="cf-api-token-input" placeholder="Cloudflare API Token"
+                  class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                <button type="button" onclick="handleFetchCloudflareZones()"
+                  class="px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold rounded-xl transition whitespace-nowrap">
+                  Fetch Domains
+                </button>
+              </div>
+
+              <div id="cf-domain-select-container" class="hidden space-y-3 pt-2 border-t border-slate-800">
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <select id="cf-zone-select"
+                    class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+                  <button type="button" onclick="handleRunCloudflareSetup()"
+                    class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl transition whitespace-nowrap">
+                    Auto-Configure SPF, MX & Forwarding
+                  </button>
+                </div>
+              </div>
+
+              <div id="cf-setup-result"
+                class="hidden p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300"></div>
+            </div>
+          </div>
+
+          <!-- DNS Firewall & Deliverability Checker -->
+          <div class="glass-panel p-6 rounded-2xl">
+            <h3 class="text-sm font-bold text-white flex items-center justify-between">
+              <span class="flex items-center gap-2"><i data-lucide="shield" class="w-4 h-4 text-emerald-400"></i> Domain
+                Deliverability Firewall (SPF / DKIM / DMARC)</span>
+            </h3>
+            <p class="text-xs text-slate-400 mt-1">Audit any secondary outreach domain to verify its mail records before
+              sending.</p>
+
+            <div class="flex gap-2 mt-4">
+              <input type="text" id="dns-domain-input" placeholder="tryyourcompany.com"
+                class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+              <button onclick="handleAuditDns()"
+                class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl transition">
+                Audit Records
+              </button>
+            </div>
+            <div id="dns-audit-result"
+              class="hidden mt-4 p-4 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-2"></div>
+          </div>
+
+          <!-- Connected Inboxes Table -->
+          <div class="glass-panel p-6 rounded-2xl">
+            <h3 class="text-base font-bold text-white mb-4">Connected Outreach Inboxes</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm text-slate-300">
+                <thead class="text-xs uppercase bg-slate-900/50 text-slate-400 border-b border-slate-800">
+                  <tr>
+                    <th class="py-3 px-4">Inbox</th>
+                    <th class="py-3 px-4">Provider</th>
+                    <th class="py-3 px-4">Quota Today</th>
+                    <th class="py-3 px-4">Health Score</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="inboxes-table-body" class="divide-y divide-slate-800/60">
+                  <tr>
+                    <td colspan="5" class="py-6 text-center text-slate-500">No inboxes connected yet.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SETTINGS -->
+    <section id="view-settings" class="hidden space-y-6 max-w-3xl">
+      <div class="glass-panel p-6 sm:p-8 rounded-2xl">
+        <h2 class="text-xl font-bold text-white mb-1">AI Engine & Search Configuration</h2>
+        <p class="text-slate-400 text-sm mb-6">Choose your preferred LLM provider for cold outreach drafting and ICP
+          analysis.</p>
+
+        <form id="form-settings" onsubmit="handleSaveSettings(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">Default AI Provider</label>
+            <select id="settings-provider"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+              <option value="claude_cli">Claude Code Subscription (Local CLI — $0 Token Cost)</option>
+              <option value="thor_ollama">Thor GPU Ollama (100.114.48.60:11434 — $0 Token Cost)</option>
+              <option value="gemini">Google Gemini (API Key)</option>
+              <option value="openai">OpenAI (GPT-4o Mini / GPT-4o)</option>
+              <option value="anthropic">Anthropic API (Claude 3.5 Haiku / Sonnet)</option>
+              <option value="groq">Groq (Llama 3.3 70B - Ultra Fast)</option>
+              <option value="ollama">Local Ollama (localhost:11434)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">Cal.com Booking URL (Included in
+              Outreach CTAs)</label>
+            <input type="url" id="url-booking" value="https://cal.viktron.ai/vikash/15min"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">Thor Ollama Base URL</label>
+              <input type="text" id="url-thor-ollama" value="http://100.114.48.60:11434"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+            </div>
+            <div>
+              <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">Thor Kernel Browser (CDP
+                URL)</label>
+              <input type="text" id="url-thor-cdp" value="http://100.114.48.60:9222"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">Google Gemini API Key</label>
+            <input type="password" id="key-gemini" placeholder="AIzaSy••••••••••••"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+          </div>
+
+          <div>
+            <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">OpenAI API Key</label>
+            <input type="password" id="key-openai" placeholder="sk-proj-••••••••••••"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+          </div>
+
+          <div>
+            <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">Anthropic Claude API Key</label>
+            <input type="password" id="key-anthropic" placeholder="sk-ant-••••••••••••"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+          </div>
+
+          <div>
+            <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">Local Ollama Base URL</label>
+            <input type="text" id="url-ollama" value="http://localhost:11434"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+          </div>
+
+          <div>
+            <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">Serper Google Search API Key
+              (Optional)</label>
+            <input type="password" id="key-serper" placeholder="Optional - Falls back to free DuckDuckGo"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+          </div>
+
+          <div class="pt-2 border-t border-slate-800 space-y-4">
+            <h3 class="text-sm font-bold text-white">Research Lab Integrations (LinkedIn OAuth)</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">LinkedIn OAuth Client ID</label>
+                <input type="text" id="key-linkedin-client-id" placeholder="LINKEDIN_CLIENT_ID"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+              </div>
+              <div>
+                <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">LinkedIn OAuth Client Secret</label>
+                <input type="password" id="key-linkedin-client-secret" placeholder="LINKEDIN_CLIENT_SECRET"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">LinkedIn Approved OAuth Scopes</label>
+              <input type="text" id="key-linkedin-scopes" value="openid profile email"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-3 pt-2">
+            <button type="submit"
+              class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition">
+              Save Settings
+            </button>
+            <button type="button" onclick="handleClearDemo()"
+              class="px-5 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 font-semibold text-sm transition">
+              Clear Seeded Demo Data
+            </button>
+            <button type="button" onclick="handleClearBrowserSession()"
+              class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-sm transition">
+              Clear Browser Session Data
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 6: RESEARCH LAB (Additive Discovery & Website Intelligence) -->
+    <section id="view-research" class="hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold text-white tracking-tight">Research Lab</h1>
+          <p class="text-slate-400 text-sm mt-1">
+            Inspect company websites directly, review outbound LinkedIn links externally, capture your own notes, and preview a Gemini campaign plan.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-400 bg-slate-900/80 border border-slate-800 px-3 py-2 rounded-xl">
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+          <span>LinkedIn scraping blocked &middot; Preview-only plans</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left Column: Website Intake + LinkedIn OAuth + Draft Plan -->
+        <div class="space-y-6 lg:col-span-1">
+          <div class="glass-panel p-6 rounded-2xl space-y-4">
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="globe" class="w-4 h-4 text-indigo-400"></i> Research Company Website
+            </h2>
+            <p class="text-xs text-slate-400">
+              Confirm the company's own URL below. LinkedIn and private/local URLs are rejected before network access.
+            </p>
+            <form id="form-research-website" onsubmit="handleResearchWebsite(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs uppercase text-slate-400 font-semibold mb-1">Company Website URL</label>
+                <input type="url" id="research-url-input" required placeholder="https://example.com"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+              </div>
+              <label class="flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
+                <input type="checkbox" id="research-url-confirmed" checked class="mt-0.5 rounded border-slate-700 bg-slate-900 text-indigo-500">
+                <span>I confirm this is the company's authorized website URL to research.</span>
+              </label>
+              <button type="submit" id="btn-research-website"
+                class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                <i data-lucide="search" class="w-3.5 h-3.5"></i> Research Website
+              </button>
+            </form>
+          </div>
+
+          <div class="glass-panel p-6 rounded-2xl space-y-3">
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="linkedin" class="w-4 h-4 text-sky-400"></i> LinkedIn OAuth &amp; Access
+            </h2>
+            <p class="text-xs text-slate-400">
+              Uses official OAuth scopes only. Authenticated pages are never scraped; open profile links externally to author lead notes.
+            </p>
+            <div id="linkedin-oauth-status-box" class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300">
+              Checking LinkedIn OAuth status...
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="handleConnectLinkedIn()" id="btn-linkedin-connect"
+                class="flex-1 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs transition">
+                Connect LinkedIn OAuth
+              </button>
+              <button type="button" onclick="handleDisconnectLinkedIn()" id="btn-linkedin-disconnect"
+                class="hidden px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition">
+                Disconnect
+              </button>
+            </div>
+          </div>
+
+          <!-- Draft Campaign Plan Generator (Preview Only) -->
+          <div class="glass-panel p-6 rounded-2xl space-y-4 border border-indigo-500/20">
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-indigo-400"></i> Draft Campaign Plan (Preview)
+            </h2>
+            <p class="text-xs text-slate-400">
+              Review saved records first, then generate a preview-only ICP plan. Never creates a campaign or sends mail.
+            </p>
+            <div>
+              <label class="block text-xs uppercase text-slate-400 font-semibold mb-1">Product / Value Proposition</label>
+              <textarea id="research-plan-value-prop" rows="3"
+                placeholder="Describe what you sell and who benefits..."
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"></textarea>
+            </div>
+            <div class="text-xs text-slate-400">
+              Selected records: <strong id="research-selected-count" class="text-white">0</strong> (max 10)
+            </div>
+            <button type="button" onclick="handleGenerateResearchPlan()" id="btn-generate-research-plan"
+              class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Generate Draft Plan (Preview Only)
+            </button>
+            <div id="research-plan-output" class="hidden p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: Saved Records + Record Detail & External LinkedIn Handoff -->
+        <div class="lg:col-span-2 space-y-6">
+          <div class="glass-panel p-6 rounded-2xl">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-base font-bold text-white">Unified Research Records</h2>
+              <button onclick="loadResearchRecords()" class="text-xs text-slate-400 hover:text-white flex items-center gap-1">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+              </button>
+            </div>
+            <div id="research-records-list" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+              <div class="py-8 text-center text-xs text-slate-500">No research records yet. Research a company website to begin.</div>
+            </div>
+          </div>
+
+          <div id="research-detail-panel" class="hidden glass-panel p-6 rounded-2xl space-y-4">
+            <div class="flex flex-col gap-2 border-b border-slate-800 pb-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <h3 id="research-detail-title" class="text-base font-bold text-white break-words"></h3>
+                  <a id="research-detail-url" href="#" target="_blank" rel="noopener noreferrer"
+                    class="text-xs text-indigo-400 hover:underline break-all"></a>
+                </div>
+                <button type="button" id="btn-toggle-review" onclick="handleToggleResearchReview()"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                  Mark Reviewed
+                </button>
+              </div>
+              <div id="research-detail-badges" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <p id="research-detail-desc" class="text-xs text-slate-300"></p>
+            <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 max-h-40 overflow-y-auto whitespace-pre-wrap"
+              id="research-detail-summary"></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <h4 class="text-xs uppercase font-semibold text-slate-400 mb-1.5">Published Website Emails</h4>
+                <div id="research-detail-emails" class="text-xs text-slate-300 space-y-1"></div>
+              </div>
+              <div>
+                <h4 class="text-xs uppercase font-semibold text-slate-400 mb-1.5">LinkedIn Profiles (Open Externally)</h4>
+                <div id="research-detail-linkedin" class="text-xs space-y-1"></div>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-800 space-y-2.5">
+              <div>
+                <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">Associated Lead / Contact Label</label>
+                <input type="text" id="research-detail-lead-label" maxlength="200" placeholder="e.g. Jane Doe (VP Engineering)"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+              </div>
+              <div>
+                <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">Manual LinkedIn Notes (User-Authored)</label>
+                <textarea id="research-detail-notes" rows="3" maxlength="2000"
+                  placeholder="Write concise notes you authored after viewing profiles externally..."
+                  class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-indigo-500"></textarea>
+              </div>
+              <button type="button" onclick="handleSaveResearchNotes()"
+                class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition">
+                Save Notes &amp; Lead Link
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPLEE DECISION MODAL ("Nudge Tyler?" - Matching Screenshot 1) -->
+    <div id="decision-modal"
+      class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div
+        class="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl space-y-5 relative">
+        <!-- Top Green Progress Line -->
+        <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+          <div id="decision-modal-progress" class="bg-emerald-400 h-1.5 rounded-full transition-all duration-300"
+            style="width: 100%;"></div>
+        </div>
+
+        <!-- Header & Close -->
+        <div class="flex items-center justify-between">
+          <h3 id="decision-modal-title" class="text-lg font-bold text-white flex items-center gap-2">
+            <span>Nudge Tyler?</span>
+          </h3>
+          <button onclick="closeDecisionsModal()"
+            class="text-slate-400 hover:text-white p-1 rounded-lg transition cursor-pointer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Prospect Identity Card -->
+        <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800/80">
+          <div id="decision-modal-avatar"
+            class="w-10 h-10 rounded-xl bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 flex items-center justify-center font-bold text-sm shrink-0">
+            TG
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="decision-modal-name" class="font-bold text-sm text-white">Tyler Green</span>
+              <span id="decision-modal-quiet" class="text-[11px] text-amber-400 font-semibold flex items-center gap-1">
+                <i data-lucide="clock" class="w-3 h-3"></i> Quiet for 4 days
+              </span>
+            </div>
+            <div class="text-xs text-slate-400 truncate mt-0.5">
+              <span id="decision-modal-email">tyler@nexoflow.tech</span> &bull; <span id="decision-modal-company"
+                class="text-slate-300">NexoFlow</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prospect Quote / Context -->
+        <div id="decision-modal-quote-box"
+          class="p-3.5 rounded-xl bg-slate-950 border border-slate-800/90 text-xs text-slate-300 leading-relaxed font-sans">
+          <span class="text-slate-500 font-bold block text-[10px] uppercase mb-1">Prospect Message</span>
+          <p id="decision-modal-quote">"How about a zoom meeting? Thanks"</p>
+        </div>
+
+        <!-- Suggested AI Reply Draft -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span class="font-medium text-slate-300">Suggested AI Reply</span>
+            <span class="text-[11px] text-indigo-400 flex items-center gap-1">
+              <i data-lucide="sparkles" class="w-3 h-3"></i> 1-click booking link included
+            </span>
+          </div>
+          <textarea id="decision-modal-reply-text" rows="4"
+            class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 leading-relaxed font-sans"></textarea>
+        </div>
+
+        <!-- Explee 3 Action Buttons (Matching Screenshot 1) -->
+        <div class="flex flex-col sm:flex-row items-center justify-end gap-2.5 pt-2 border-t border-slate-800">
+          <button onclick="actOnCurrentDecision('not_needed')"
+            class="w-full sm:w-auto px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer">
+            Not needed
+          </button>
+          <button onclick="actOnCurrentDecision('monday')"
+            class="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition cursor-pointer">
+            Monday morning
+          </button>
+          <button onclick="actOnCurrentDecision('send_now')" id="btn-decision-send"
+            class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-950 transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i> Send now
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="border-t border-slate-900 py-6 text-center text-xs text-slate-500">
+    OpenExplee — Free & Open-Source AI Outbound Engine &middot; Released under the MIT License
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    lucide.createIcons();
+
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.className = `fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-xl flex items-center space-x-3 border text-sm transition-all ${type === 'success' ? 'bg-emerald-950/90 text-emerald-300 border-emerald-800' : 'bg-rose-950/90 text-rose-300 border-rose-800'
+        }`;
+      toast.innerHTML = `<span>${message}</span>`;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 4000);
+    }
+
+    function switchTab(tabId) {
+      ['dashboard', 'campaigns', 'research', 'leads', 'mailbox', 'inboxes', 'settings'].forEach(t => {
+        const el = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-${t}`);
+        if (el) el.classList.add('hidden');
+        if (btn) btn.className = 'tab-btn px-3 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white hover:bg-slate-800';
+      });
+      const activeEl = document.getElementById(`view-${tabId}`);
+      const activeBtn = document.getElementById(`tab-${tabId}`);
+      if (activeEl) activeEl.classList.remove('hidden');
+      if (activeBtn) activeBtn.className = 'tab-btn px-3 py-2 rounded-lg text-sm font-medium transition text-indigo-400 bg-indigo-500/10';
+
+      if (tabId === 'dashboard') loadDashboard();
+      if (tabId === 'campaigns') loadCampaigns();
+      if (tabId === 'research') loadResearchRecords();
+      if (tabId === 'leads') loadLeads();
+      if (tabId === 'mailbox') {
+        const s = document.getElementById('mailbox-search');
+        if (s && s.value === 'test@yopmail.com') s.value = '';
+        loadMailbox();
+      }
+      if (tabId === 'inboxes') loadInboxes();
+      if (tabId === 'settings') loadSettings();
+    }
+
+    function renderStatusBadge(c) {
+      const disp = c.display_status || c.status;
+      if (disp === 'discovering' || c.status === 'discovering') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span> Discovering...
+        </span>`;
+      }
+      if (disp === 'sending' || c.status === 'sending') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+          <span class="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-ping"></span> Sending...
+        </span>`;
+      }
+      // Only leads with a confirmed mailbox can be sent. The server counts them.
+      const ready = c.ready_leads_count || 0;
+      if (ready === 0 && c.total_leads) {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          ${c.sent_count || 0} sent · no confirmed leads left
+        </span>`;
+      }
+      if (disp === 'no_leads' || !c.total_leads) {
+        return `<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700">
+          No Leads Yet
+        </span>`;
+      }
+      return `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20">
+        ${ready} Ready to Send
+      </span>`;
+    }
+
+    function renderActionButton(c, isTable = false) {
+      const disp = c.display_status || c.status;
+      const padding = isTable ? "px-3 py-1" : "px-3.5 py-1.5";
+      if (disp === 'discovering' || c.status === 'discovering') {
+        return `<button disabled class="${padding} bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-lg text-xs font-medium cursor-not-allowed opacity-80 flex items-center gap-1 animate-pulse">
+          <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Crawling...
+        </button>`;
+      }
+      if (disp === 'sending' || c.status === 'sending') {
+        return `<button disabled class="${padding} bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded-lg text-xs font-medium cursor-not-allowed opacity-80 flex items-center gap-1 animate-pulse">
+          <i data-lucide="send" class="w-3.5 h-3.5 animate-bounce"></i> Sending...
+        </button>`;
+      }
+      if (disp === 'no_leads' || !c.total_leads) {
+        return `<button onclick="discoverCampaign(${c.id})" class="${padding} bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1 shadow-sm transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Find Leads
+        </button>`;
+      }
+      const ready = c.ready_leads_count || 0;
+      if (ready === 0) {
+        return `<button onclick="discoverCampaign(${c.id})" class="${padding} bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1 transition">
+          <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> + More Leads
+        </button>`;
+      }
+      return `<button onclick="launchCampaign(${c.id})" class="${padding} bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow-md shadow-emerald-950 flex items-center gap-1 transition">
+        <i data-lucide="rocket" class="w-3.5 h-3.5"></i> Send Batch (${ready})
+      </button>`;
+    }
+
+    // Global Workspace & Decision State
+    let currentWorkspace = localStorage.getItem('openexplee_workspace') || 'Viktron.ai';
+    let pendingDecisions = [];
+    let currentDecisionIndex = 0;
+
+    function switchWorkspace(ws) {
+      if (ws === '__new__') {
+        const sel = document.getElementById('global-workspace-select');
+        if (sel) sel.value = currentWorkspace;
+        switchTab('campaigns');
+        setTimeout(() => document.getElementById('analyze-website-input')?.focus(), 100);
+        return;
+      }
+      currentWorkspace = ws;
+      localStorage.setItem('openexplee_workspace', ws);
+      const sel = document.getElementById('global-workspace-select');
+      if (sel) sel.value = ws;
+      loadDashboard();
+      if (typeof loadMailbox === 'function') loadMailbox();
+      showToast(`Switched workspace to ${ws === 'all' ? 'All Workspaces' : ws}`);
+    }
+
+    function syncWorkspaceDropdown(camps) {
+      const sel = document.getElementById('global-workspace-select');
+      if (!sel) return;
+      const found = new Set(['Viktron.ai', 'FindMyFuture']);
+      camps.forEach(c => {
+        if ((c.name || '').toLowerCase().includes('findmyfuture')) found.add('FindMyFuture');
+        else if (c.workspace && c.workspace.trim()) found.add(c.workspace.trim());
+      });
+      const opts = [`<option value="all">🏢 All Workspaces</option>`];
+      found.forEach(w => {
+        const icon = w === 'FindMyFuture' ? '🎓' : (w === 'Viktron.ai' ? '⚡' : '🏢');
+        opts.push(`<option value="${w}">${icon} ${w}</option>`);
+      });
+      opts.push(`<option value="__new__">➕ Onboard New Company...</option>`);
+      sel.innerHTML = opts.join('');
+      if (![...found, 'all'].includes(currentWorkspace)) currentWorkspace = 'all';
+      sel.value = currentWorkspace;
+    }
+
+    async function loadDecisions() {
+      try {
+        const res = await fetch('/api/mailbox/decisions');
+        if (!res.ok) return;
+        const data = await res.json();
+        pendingDecisions = data.decisions || [];
+        currentDecisionIndex = 0;
+        const banner = document.getElementById('decisions-banner');
+        const countText = document.getElementById('decisions-count-text');
+        if (pendingDecisions.length > 0) {
+          if (banner) banner.classList.remove('hidden');
+          if (countText) countText.innerText = `• ${pendingDecisions.length} decision${pendingDecisions.length > 1 ? 's' : ''} for today`;
+        } else {
+          if (banner) banner.classList.add('hidden');
+        }
+      } catch (e) {
+        console.warn('Failed to load decisions:', e);
+      }
+    }
+
+    function openDecisionsModal() {
+      if (!pendingDecisions.length) {
+        showToast('No pending decisions for today! All caught up.');
+        return;
+      }
+      renderCurrentDecision();
+      const modal = document.getElementById('decision-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeDecisionsModal() {
+      const modal = document.getElementById('decision-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function renderCurrentDecision() {
+      if (currentDecisionIndex >= pendingDecisions.length) {
+        closeDecisionsModal();
+        loadDecisions();
+        loadDashboard();
+        showToast('🎉 All decisions for today completed!');
+        return;
+      }
+      const d = pendingDecisions[currentDecisionIndex];
+      const initials = (d.contact_name || 'U').split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
+
+      document.getElementById('decision-modal-title').innerText = `Nudge ${d.contact_name.split(' ')[0]}?`;
+      document.getElementById('decision-modal-avatar').innerText = initials;
+      document.getElementById('decision-modal-name').innerText = d.contact_name;
+      document.getElementById('decision-modal-email').innerText = d.email;
+      document.getElementById('decision-modal-company').innerText = d.company_name;
+      document.getElementById('decision-modal-quiet').innerHTML = `<i data-lucide="clock" class="w-3 h-3"></i> ${d.is_reply ? 'Replied' : 'Quiet for ' + d.days_quiet + ' days'}`;
+      document.getElementById('decision-modal-quote').innerText = d.prospect_quote ? `"${d.prospect_quote}"` : 'No reply yet';
+      document.getElementById('decision-modal-reply-text').value = d.suggested_reply;
+
+      const pct = Math.round(((currentDecisionIndex + 1) / pendingDecisions.length) * 100);
+      document.getElementById('decision-modal-progress').style.width = `${pct}%`;
+      lucide.createIcons();
+    }
+
+    async function actOnCurrentDecision(action) {
+      if (currentDecisionIndex >= pendingDecisions.length) return;
+      const d = pendingDecisions[currentDecisionIndex];
+      const replyText = document.getElementById('decision-modal-reply-text').value;
+
+      const btn = document.getElementById('btn-decision-send');
+      if (action === 'send_now' && btn) {
+        btn.innerHTML = `<span class="animate-spin mr-1">&orarr;</span> Sending...`;
+        btn.disabled = true;
+      }
+
+      try {
+        const res = await fetch('/api/mailbox/decisions/act', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            lead_id: d.lead_id,
+            action: action,
+            custom_reply: replyText,
+            cc_email: 'vikash@viktron.ai'
+          })
+        });
+        if (!res.ok) throw new Error('Failed to execute decision');
+        showToast(action === 'send_now' ? 'Nudge sent directly via VPS relay!' : action === 'monday' ? 'Snoozed to Monday' : 'Skipped decision');
+        currentDecisionIndex++;
+        renderCurrentDecision();
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        if (btn) {
+          btn.innerHTML = `<i data-lucide="send" class="w-3.5 h-3.5"></i> Send now`;
+          btn.disabled = false;
+        }
+      }
+    }
+
+    async function loadDashboard() {
+      try {
+        // Sync workspace select
+        const sel = document.getElementById('global-workspace-select');
+        if (sel) sel.value = currentWorkspace;
+
+        const res = await fetch('/api/stats');
+        const data = await res.json();
+        document.getElementById('metric-leads').innerText = data.total_leads || 0;
+        document.getElementById('metric-verified').innerText = data.verified_leads || 0;
+        document.getElementById('metric-sent').innerText = data.emails_sent || 0;
+        if (document.getElementById('metric-hot')) document.getElementById('metric-hot').innerText = data.hot_leads || 0;
+        if (document.getElementById('metric-saved')) document.getElementById('metric-saved').innerText = `$${(data.money_saved || 0).toFixed(2)}`;
+        document.getElementById('metric-health').innerText = `${data.avg_health_score || 100}%`;
+
+        await loadDecisions();
+
+        const campRes = await fetch('/api/campaigns');
+        let camps = await campRes.json();
+        syncWorkspaceDropdown(camps);
+        const tbody = document.getElementById('dashboard-campaigns-body');
+
+        if (currentWorkspace !== 'all') {
+          if (currentWorkspace.toLowerCase() === 'findmyfuture') {
+            camps = camps.filter(c => (c.name || '').toLowerCase().includes('findmyfuture') || (c.workspace || '').toLowerCase() === 'findmyfuture');
+          } else if (currentWorkspace.toLowerCase() === 'viktron.ai') {
+            camps = camps.filter(c => !(c.name || '').toLowerCase().includes('findmyfuture') && (!c.workspace || c.workspace.toLowerCase() === 'viktron.ai'));
+          } else {
+            camps = camps.filter(c => (c.workspace || '').toLowerCase() === currentWorkspace.toLowerCase());
+          }
+        }
+
+        if (!camps.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">No campaigns found for workspace '${currentWorkspace}'. Click 'New ICP Discovery' to start.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = camps.map(c => `
+          <tr class="hover:bg-slate-900/40 transition">
+            <td class="py-3 px-4 font-semibold text-white">${c.name}</td>
+            <td class="py-3 px-4 text-slate-400 truncate max-w-xs">${c.icp_prompt}</td>
+            <td class="py-3 px-4">${renderStatusBadge(c)}</td>
+            <td class="py-3 px-4">
+              <span class="font-medium text-slate-200">${c.total_leads || 0}</span>
+              <div class="w-20 bg-slate-800 rounded-full h-1.5 overflow-hidden mt-1">
+                <div class="bg-emerald-500 h-1.5 rounded-full transition-all duration-500" style="width: ${c.total_leads ? Math.min(100, Math.round((c.sent_count || 0) / c.total_leads * 100)) : 0}%"></div>
+              </div>
+            </td>
+            <td class="py-3 px-4 text-indigo-400 font-semibold">${c.sent_count || 0}</td>
+            <td class="py-3 px-4 text-right">${renderActionButton(c, true)}</td>
+          </tr>
+        `).join('');
+        lucide.createIcons();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function handleCreateCampaign(e) {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('camp-name').value,
+        icp_prompt: document.getElementById('camp-icp').value,
+        target_industry: document.getElementById('camp-industry').value,
+        value_proposition: document.getElementById('camp-value').value,
+      };
+
+      try {
+        const res = await fetch('/api/campaigns', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          showToast('Discovery started in background! Scraper and email verifier are running.');
+          document.getElementById('form-create-campaign').reset();
+          loadCampaigns();
+          setTimeout(() => switchTab('leads'), 2000);
+        }
+      } catch (err) {
+        showToast('Error creating campaign', 'error');
+      }
+    }
+
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function renderSellbird(sb, camps) {
+      const panel = document.getElementById('sellbird-panel');
+      if (!sb) {
+        panel.innerHTML = `<p class="text-rose-400">Sellbird status could not be loaded. Reload the page to try again.</p>`;
+        return;
+      }
+      if (!sb.installed) {
+        panel.innerHTML = `<p>Sellbird's database was not found on this machine, so no contacts come from Sellbird. Campaign discovery still works.</p>`;
+        return;
+      }
+      const tile = (label, value, color = 'text-white') => `
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+          <div class="text-[11px] uppercase tracking-wide text-slate-500">${label}</div>
+          <div class="text-lg font-bold ${color}">${value ?? 0}</div>
+        </div>`;
+      const im = sb.imported || {};
+      const options = [`<option value="0" ${!sb.campaign_id ? 'selected' : ''}>Off: import no contacts</option>`]
+        .concat(camps.map(c => `<option value="${c.id}" ${c.id === sb.campaign_id ? 'selected' : ''}>${esc(c.name)}</option>`)).join('');
+      panel.innerHTML = `
+        ${sb.error ? `<p class="text-rose-400 mb-3">${esc(sb.error)}</p>` : ''}
+        <p class="mb-2 font-semibold text-slate-300">Found by Sellbird</p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          ${tile('Companies', sb.companies)}
+          ${tile('Contacts', sb.prospects)}
+          ${tile('Added in 24 hours', sb.added_24h, 'text-sky-400')}
+          ${tile('Named people', sb.named_people)}
+        </div>
+        <p class="mt-1 text-slate-500">Only named people are imported. Last contact added: ${sb.last_added_at ? esc(String(sb.last_added_at).slice(0, 16).replace('T', ' ')) + ' UTC' : 'none yet'}.</p>
+        <p class="mt-4 mb-2 font-semibold text-slate-300">Sellbird contacts inside openExplee</p>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          ${tile('Emailed', im.sent, 'text-emerald-400')}
+          ${tile('Ready to send', im.ready, 'text-emerald-400')}
+          ${tile('Mailbox not checked yet', im.unchecked, 'text-sky-400')}
+          ${tile('Failed mailbox check', im.rejected, 'text-amber-400')}
+          ${tile('Bounced', im.bounced, 'text-rose-400')}
+        </div>
+        <label class="mt-4 flex flex-wrap items-center gap-2 text-slate-300">
+          <span>New Sellbird contacts go to campaign</span>
+          <select onchange="setSellbirdCampaign(this.value)"
+            class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-400">${options}</select>
+        </label>`;
+    }
+
+    async function setSellbirdCampaign(id) {
+      const res = await fetch('/api/settings', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sellbird_campaign_id: Number(id) })
+      });
+      showToast(res.ok ? (Number(id) ? 'Sellbird contacts now go to this campaign' : 'Sellbird import is off')
+        : 'The change was not saved', res.ok ? 'success' : 'error');
+      loadCampaigns();
+    }
+
+    async function syncSellbird() {
+      const btn = document.getElementById('sellbird-sync-btn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/sellbird/sync', { method: 'POST' });
+        const data = await res.json();
+        showToast(res.ok ? `Sync done: ${data.leads_imported} new contact(s) imported` : (data.detail || 'Sync failed'),
+          res.ok ? 'success' : 'error');
+      } catch (e) {
+        showToast('Sync failed: the server did not answer', 'error');
+      }
+      btn.disabled = false;
+      loadCampaigns();
+    }
+
+    async function setAutoSend(id, on) {
+      const res = await fetch(`/api/campaigns/${id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ auto_send: on })
+      });
+      showToast(res.ok ? (on ? 'Auto-send is on: verified leads get a first email automatically'
+        : 'Auto-send is off: this campaign sends only when you press Send Batch')
+        : 'The change was not saved', res.ok ? 'success' : 'error');
+      loadCampaigns();
+    }
+
+    async function loadCampaigns() {
+      const [res, sbRes] = await Promise.all([fetch('/api/campaigns'), fetch('/api/sellbird').catch(() => null)]);
+      const camps = await res.json();
+      const sb = sbRes && sbRes.ok ? await sbRes.json() : null;
+      renderSellbird(sb, camps);
+      const container = document.getElementById('campaigns-list-container');
+      if (!camps.length) {
+        container.innerHTML = `<p class="text-slate-500 text-xs">No active campaigns.</p>`;
+        return;
+      }
+      container.innerHTML = camps.map(c => `
+        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <h4 class="font-bold text-white text-sm">${c.name}</h4>
+              ${renderStatusBadge(c)}
+            </div>
+            <p class="text-xs text-slate-400">${c.icp_prompt}</p>
+            <div class="flex items-center gap-3 text-xs text-slate-400 mt-2">
+              <span>Leads Found: <b class="text-white">${c.total_leads || 0}</b></span> &middot;
+              <span>Verified: <b class="text-sky-400">${c.verified_count || 0}</b></span> &middot;
+              <span>Sent: <b class="text-emerald-400">${c.sent_count || 0}</b></span> &middot;
+              <span>Ready to send: <b class="text-emerald-400">${c.ready_leads_count || 0}</b></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+              <span>Sends from: <b class="text-white">${esc(c.inbox_email || 'any active inbox')}</b></span>
+              ${sb && sb.campaign_id === c.id ? '<span class="px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-300 border border-sky-500/20">Sellbird feeds this campaign</span>' : ''}
+            </div>
+          </div>
+          <div class="flex gap-2 items-center shrink-0 ml-4">
+            <button onclick="setAutoSend(${c.id}, ${c.auto_send ? 'false' : 'true'})" role="switch" aria-checked="${c.auto_send ? 'true' : 'false'}"
+              title="${c.auto_send ? 'On: verified leads get a first email automatically. Click to turn off.' : 'Off: sends only when you press Send Batch. Click to turn on.'}"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap ${c.auto_send ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'}">
+              Auto-send: ${c.auto_send ? 'On' : 'Off'}
+            </button>
+            ${renderActionButton(c, false)}
+            <button onclick="deleteCampaign(${c.id})" title="Delete Campaign" class="px-2.5 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-lg text-xs transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    async function discoverCampaign(id) {
+      showToast('Finding & verifying leads for this campaign in background...');
+      const res = await fetch(`/api/campaigns/${id}/discover`, { method: 'POST' });
+      if (res.ok) {
+        showToast('Lead discovery & verification in progress!');
+        loadDashboard();
+        loadCampaigns();
+      }
+    }
+
+    async function launchCampaign(id) {
+      showToast('Starting campaign dispatch...');
+      try {
+        const res = await fetch(`/api/campaigns/${id}/launch`, { method: 'POST' });
+        const data = await res.json();
+        if (data.status === 'sending') {
+          showToast(data.message || 'Started dispatching batch in background!', 'success');
+        } else if (data.status === 'quota_exceeded' || data.status === 'no_inbox') {
+          showToast(data.message, 'error');
+        } else if (data.status === 'completed' || data.status === 'no_leads') {
+          showToast(data.message, 'info');
+        } else if (data.dispatched > 0) {
+          showToast(`Dispatched ${data.dispatched} personalized emails!`, 'success');
+        } else {
+          showToast(data.message || data.errors?.[0] || 'Unable to dispatch campaign', 'error');
+        }
+      } catch (err) {
+        showToast('Error launching campaign', 'error');
+      }
+      loadDashboard();
+      loadCampaigns();
+    }
+
+    async function deleteCampaign(id) {
+      if (!confirm('Delete this campaign and associated leads?')) return;
+      await fetch(`/api/campaigns/${id}`, { method: 'DELETE' });
+      showToast('Campaign deleted');
+      loadCampaigns();
+    }
+
+    async function loadLeads() {
+      const res = await fetch('/api/leads?limit=50');
+      const leads = await res.json();
+      const tbody = document.getElementById('leads-table-body');
+      if (!leads.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">No leads found. Launch an ICP campaign to start crawling!</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = leads.map(l => {
+        let badge = 'bg-slate-800 text-slate-400';
+        if (l.verification_status === 'verified') badge = 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+        if (l.verification_status === 'deliverable') badge = 'bg-emerald-500/10 text-emerald-300';
+        if (l.verification_status === 'catch_all' || l.verification_status === 'risky') badge = 'bg-amber-500/20 text-amber-300';
+        if (l.verification_status === 'invalid') badge = 'bg-rose-500/20 text-rose-300';
+
+        return `
+          <tr class="hover:bg-slate-900/40">
+            <td class="py-3 px-4">
+              <div class="font-semibold text-white">${l.company_name}</div>
+              <a href="${l.website_url}" target="_blank" class="text-xs text-indigo-400 hover:underline">${l.company_domain}</a>
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-medium text-slate-200">${l.contact_name}</div>
+              <div class="text-xs text-slate-500">${l.job_title}</div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="text-xs font-mono">${l.email || '—'}</div>
+              <span class="inline-block px-2 py-0.5 mt-1 rounded text-[10px] font-bold uppercase ${badge}">
+                ${l.verification_status}
+              </span>
+            </td>
+            <td class="py-3 px-4 max-w-xs">
+              <div class="text-xs font-semibold text-slate-200 truncate">${l.personalized_subject || 'No subject drafted'}</div>
+              <div class="text-[11px] text-slate-400 truncate mt-0.5">${l.personalized_body || '—'}</div>
+            </td>
+            <td class="py-3 px-4">
+              <span class="text-xs font-semibold uppercase px-2 py-0.5 rounded ${l.status === 'sent' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-800 text-slate-400'
+          }">${l.status}</span>
+            </td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="handleVerifySingleLead(${l.id}, '${l.email}')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-xs rounded text-slate-200">
+                Verify
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function handleQuickVerify() {
+      const email = document.getElementById('test-verify-input').value.trim();
+      if (!email) return;
+
+      const resBox = document.getElementById('verify-result-box');
+      resBox.className = 'p-4 rounded-xl text-xs flex items-center justify-between bg-slate-900 border border-slate-800';
+      resBox.innerHTML = `<span>Validating MX records and performing SMTP handshake for <b>${email}</b>...</span>`;
+      resBox.classList.remove('hidden');
+
+      const res = await fetch('/api/leads/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json();
+
+      let color = data.status === 'verified' || data.status === 'deliverable' ? 'text-emerald-400 bg-emerald-950/40 border-emerald-800' : 'text-rose-400 bg-rose-950/40 border-rose-800';
+      resBox.className = `p-4 rounded-xl text-xs flex items-center justify-between border ${color}`;
+      resBox.innerHTML = `
+        <div>
+          <b>${email}</b>: Status <b>${data.status.toUpperCase()}</b> (Score: ${data.score}/100).
+          <div class="text-[11px] opacity-80 mt-0.5">MX Host: ${data.mx_host || 'None'} &middot; ${data.details}</div>
+        </div>
+      `;
+    }
+
+    async function handleVerifySingleLead(leadId, email) {
+      if (!email) return;
+      showToast(`Verifying ${email}...`);
+      const res = await fetch('/api/leads/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json();
+      showToast(`${email}: ${data.status} (${data.details})`);
+      loadLeads();
+    }
+
+    function toggleProviderSettings() {
+      const p = document.getElementById('inbox-provider').value;
+      const custom = document.getElementById('custom-smtp-fields');
+      const portWrap = document.getElementById('inbox-port-wrap');
+      const hostLabel = document.getElementById('label-inbox-host');
+      const hostInput = document.getElementById('inbox-host');
+      const userLabel = document.getElementById('label-inbox-user');
+      const userInput = document.getElementById('inbox-user');
+      const passLabel = document.getElementById('label-inbox-pass');
+      const passHint = document.getElementById('hint-inbox-pass');
+      document.getElementById('inbox-imap-wrap').classList.toggle('hidden', p !== 'custom');
+
+      if (p === 'cf_worker') {
+        custom.classList.remove('hidden');
+        portWrap.classList.add('hidden');
+        hostLabel.innerText = 'Cloudflare Worker URL';
+        hostInput.placeholder = 'https://openexplee-cf-mailer.<subdomain>.workers.dev';
+        userLabel.innerText = 'Worker Key Name (any label)';
+        userInput.placeholder = 'cf-worker-default';
+        passLabel.innerText = 'WORKER_AUTH_TOKEN';
+        passHint.innerHTML = 'Secret set via <code>wrangler secret put WORKER_AUTH_TOKEN</code>.';
+      } else if (p === 'mailflare') {
+        custom.classList.remove('hidden');
+        portWrap.classList.add('hidden');
+        hostLabel.innerText = 'Mailflare App URL';
+        hostInput.placeholder = 'https://mailflare.<subdomain>.workers.dev';
+        userLabel.innerText = 'Mailflare Mailbox ID';
+        userInput.placeholder = 'mbx_... (from Mailflare Settings)';
+        passLabel.innerText = 'Mailflare API Key (send scope)';
+        passHint.innerHTML = 'API key created in Mailflare Settings &rarr; API keys.';
+      } else if (p === 'custom' || p === 'hyvor') {
+        custom.classList.remove('hidden');
+        portWrap.classList.remove('hidden');
+        hostLabel.innerText = 'SMTP Host';
+        hostInput.placeholder = p === 'hyvor' ? 'mail.hyvor.com' : 'smtp.yourdomain.com';
+        userLabel.innerText = 'SMTP Username';
+        userInput.placeholder = 'alex@trycompany.com';
+        passLabel.innerText = 'App Password / Password';
+        passHint.innerHTML = 'SMTP credential password.';
+      } else {
+        custom.classList.add('hidden');
+        userLabel.innerText = 'SMTP Username';
+        userInput.placeholder = 'alex@trycompany.com';
+        passLabel.innerText = 'App Password / Password';
+        passHint.innerHTML = 'For Google, use a 16-character <b>App Password</b> and turn on IMAP.';
+      }
+    }
+
+    async function handleAddInbox(e) {
+      e.preventDefault();
+      const payload = {
+        provider: document.getElementById('inbox-provider').value,
+        email: document.getElementById('inbox-email').value,
+        display_name: document.getElementById('inbox-name').value,
+        smtp_user: document.getElementById('inbox-user').value,
+        smtp_password: document.getElementById('inbox-pass').value,
+        reply_to: document.getElementById('inbox-replyto')?.value || null,
+        cc_email: document.getElementById('inbox-cc')?.value || null,
+        daily_quota: parseInt(document.getElementById('inbox-quota').value) || 35,
+        smtp_host: document.getElementById('inbox-host').value || null,
+        smtp_port: parseInt(document.getElementById('inbox-port').value) || 587,
+        imap_host: document.getElementById('inbox-imap').value.trim() || null
+      };
+
+      try {
+        const res = await fetch('/api/inboxes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          showToast('Inbox added successfully!');
+          document.getElementById('form-add-inbox').reset();
+          loadInboxes();
+        } else {
+          const err = await res.json();
+          showToast(err.detail || 'Failed to add inbox', 'error');
+        }
+      } catch (err) {
+        showToast('Error adding inbox', 'error');
+      }
+    }
+
+    async function loadInboxes() {
+      const res = await fetch('/api/inboxes');
+      const inboxes = await res.json();
+      const tbody = document.getElementById('inboxes-table-body');
+      if (!inboxes.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">No inboxes connected yet. Add one on the left.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = inboxes.map(i => `
+        <tr class="hover:bg-slate-900/40">
+          <td class="py-3 px-4">
+            <div class="font-semibold text-white">${i.email}</div>
+            <div class="text-xs text-slate-500">${i.display_name}</div>
+          </td>
+          <td class="py-3 px-4">
+            <span class="text-xs font-mono uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-300">${i.provider}</span>
+          </td>
+          <td class="py-3 px-4 text-xs">
+            <div class="flex items-center gap-1.5">
+              <span><b>${i.sent_today}</b> / ${i.daily_quota}</span>
+              <button onclick="resetInboxToday(${i.id})" title="Reset today's sent counter to 0" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition">
+                Reset
+              </button>
+              <button onclick="promptEditQuota(${i.id}, ${i.daily_quota})" title="Change daily sending limit" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition">
+                Edit
+              </button>
+            </div>
+          </td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-0.5 rounded text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20">
+              ${i.health_score}%
+            </span>
+          </td>
+          <td class="py-3 px-4 text-right space-x-1">
+            <button onclick="testInbox(${i.id})" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-xs rounded text-slate-200">
+              Test SMTP
+            </button>
+            <button onclick="tickWarmup(${i.id})" class="px-2 py-1 bg-indigo-500/20 hover:bg-indigo-500/30 text-xs rounded text-indigo-300">
+              Warmup
+            </button>
+            <button onclick="deleteInbox(${i.id})" class="px-2 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-xs rounded text-rose-400">
+              &times;
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function testInbox(id) {
+      showToast('Testing SMTP connection...');
+      const res = await fetch(`/api/inboxes/${id}/test`, { method: 'POST' });
+      const data = await res.json();
+      if (data.connected) {
+        showToast(data.message, 'success');
+      } else {
+        showToast(`SMTP Error: ${data.error}`, 'error');
+      }
+    }
+
+    async function tickWarmup(id) {
+      const res = await fetch(`/api/inboxes/${id}/warmup-tick`, { method: 'POST' });
+      const data = await res.json();
+      showToast(`Warmup exchange logged! Health score: ${data.health_score}%`);
+      loadInboxes();
+    }
+
+    async function deleteInbox(id) {
+      if (!confirm('Remove this inbox?')) return;
+      await fetch(`/api/inboxes/${id}`, { method: 'DELETE' });
+      showToast('Inbox removed');
+      loadInboxes();
+    }
+
+    async function resetInboxToday(id) {
+      const res = await fetch(`/api/inboxes/${id}/reset-today`, { method: 'POST' });
+      if (res.ok) {
+        showToast('Daily sent count reset to 0!');
+        loadInboxes();
+        loadDashboard();
+      }
+    }
+
+    async function promptEditQuota(id, current) {
+      const val = prompt('Enter new daily sending quota:', current);
+      if (!val) return;
+      const parsed = parseInt(val, 10);
+      if (isNaN(parsed) || parsed < 1) return showToast('Please enter a valid number', 'error');
+      const res = await fetch(`/api/inboxes/${id}/quota`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ daily_quota: parsed })
+      });
+      if (res.ok) {
+        showToast(`Daily quota updated to ${parsed}!`);
+        loadInboxes();
+        loadDashboard();
+      }
+    }
+
+    async function handleAuditDns() {
+      const domain = document.getElementById('dns-domain-input').value.trim();
+      if (!domain) return;
+      const box = document.getElementById('dns-audit-result');
+      box.classList.remove('hidden');
+      box.innerHTML = `<span class="text-slate-400">Querying DNS records for <b>${domain}</b>...</span>`;
+
+      const res = await fetch('/api/inboxes/check-dns', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domain })
+      });
+      const data = await res.json();
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <span class="font-bold text-white">${data.domain}</span>
+          <span class="px-2 py-0.5 rounded text-xs font-bold ${data.score >= 80 ? 'text-emerald-400 bg-emerald-500/10' : 'text-amber-400 bg-amber-500/10'}">
+            Score: ${data.score}/100
+          </span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 py-2">
+          <div>MX: <b class="${data.has_mx ? 'text-emerald-400' : 'text-rose-400'}">${data.has_mx ? 'Active' : 'Missing'}</b></div>
+          <div>SPF: <b class="${data.has_spf ? 'text-emerald-400' : 'text-rose-400'}">${data.has_spf ? 'Active' : 'Missing'}</b></div>
+          <div>DMARC: <b class="${data.has_dmarc ? 'text-emerald-400' : 'text-rose-400'}">${data.has_dmarc ? 'Active' : 'Missing'}</b></div>
+        </div>
+        ${data.recommendations.length ? `<div class="text-[11px] text-amber-300 mt-2 font-mono">${data.recommendations.join('<br>')}</div>` : '<div class="text-emerald-400 text-xs">All core records properly configured! Ready to send.</div>'}
+      `;
+    }
+
+    async function loadSettings() {
+      const res = await fetch('/api/settings');
+      const data = await res.json();
+      document.getElementById('settings-provider').value = data.default_llm_provider || 'claude_cli';
+      if (data.booking_url) document.getElementById('url-booking').value = data.booking_url;
+      if (data.thor_ollama_url) document.getElementById('url-thor-ollama').value = data.thor_ollama_url;
+      if (data.thor_cdp_url) document.getElementById('url-thor-cdp').value = data.thor_cdp_url;
+      if (data.gemini_api_key) document.getElementById('key-gemini').placeholder = data.gemini_api_key;
+      if (data.openai_api_key) document.getElementById('key-openai').placeholder = data.openai_api_key;
+      if (data.anthropic_api_key) document.getElementById('key-anthropic').placeholder = data.anthropic_api_key;
+      if (data.ollama_base_url) document.getElementById('url-ollama').value = data.ollama_base_url;
+      if (data.serper_api_key) document.getElementById('key-serper').placeholder = data.serper_api_key;
+      if (data.linkedin_client_id) document.getElementById('key-linkedin-client-id').value = data.linkedin_client_id;
+      if (data.linkedin_client_secret) document.getElementById('key-linkedin-client-secret').placeholder = data.linkedin_client_secret;
+      if (data.linkedin_oauth_scopes) document.getElementById('key-linkedin-scopes').value = data.linkedin_oauth_scopes;
+    }
+
+    async function handleSaveSettings(e) {
+      e.preventDefault();
+      const payload = {
+        default_llm_provider: document.getElementById('settings-provider').value,
+        booking_url: document.getElementById('url-booking').value || null,
+        thor_ollama_url: document.getElementById('url-thor-ollama').value || null,
+        thor_cdp_url: document.getElementById('url-thor-cdp').value || null,
+        gemini_api_key: document.getElementById('key-gemini').value || null,
+        openai_api_key: document.getElementById('key-openai').value || null,
+        anthropic_api_key: document.getElementById('key-anthropic').value || null,
+        ollama_base_url: document.getElementById('url-ollama').value || 'http://localhost:11434',
+        serper_api_key: document.getElementById('key-serper').value || null,
+        linkedin_client_id: document.getElementById('key-linkedin-client-id').value || null,
+        linkedin_client_secret: document.getElementById('key-linkedin-client-secret').value || null,
+        linkedin_oauth_scopes: document.getElementById('key-linkedin-scopes').value || 'openid profile email'
+      };
+
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        showToast('Settings saved and persisted to SQLite!');
+      }
+    }
+
+    async function handleClearDemo() {
+      if (!confirm('Clear seeded demo campaigns, leads, and dummy inboxes?')) return;
+      const res = await fetch('/api/settings/clear-demo', { method: 'POST' });
+      if (res.ok) {
+        showToast('Demo data cleared! Ready for real outreach.');
+        loadDashboard();
+      }
+    }
+
+    async function fillAutopilotInboxes() {
+      const select = document.getElementById('autopilot-inbox');
+      const chosen = select.value;
+      const inboxes = await (await fetch('/api/inboxes')).json();
+      select.replaceChildren(new Option('Choose an inbox', ''), ...inboxes.map(i => new Option(i.email, i.id)));
+      select.value = chosen;
+    }
+    fillAutopilotInboxes();
+
+    async function handleLaunchAutopilot() {
+      const url = document.getElementById('analyze-website-input').value.trim();
+      if (!url) return showToast('Enter a website URL first', 'error');
+      const autoSend = document.getElementById('autopilot-autosend').checked;
+      const btn = document.getElementById('btn-autopilot');
+      btn.innerHTML = `<span class="animate-spin mr-1">&orarr;</span> Running Autopilot...`;
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/campaigns/autopilot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url, auto_send: autoSend, max_campaigns: 3, leads_per_campaign: 5,
+            inbox_id: parseInt(document.getElementById('autopilot-inbox').value) || null,
+            booking_url: document.getElementById('autopilot-booking').value.trim()
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.detail || 'Autopilot failed', 'error');
+        showToast(`Autopilot created ${data.campaigns_created.length} campaigns for ${data.product_name}! Discovering & enriching leads now.`);
+        loadCampaigns();
+      } catch (err) {
+        showToast('Autopilot failed', 'error');
+      } finally {
+        btn.innerHTML = `<i data-lucide="zap" class="w-3.5 h-3.5"></i> Run Full Autopilot`;
+        btn.disabled = false;
+        lucide.createIcons();
+      }
+    }
+
+    async function handleAnalyzeWebsite() {
+      const url = document.getElementById('analyze-website-input').value.trim();
+      if (!url) return;
+      const btn = document.getElementById('btn-analyze-site');
+      btn.innerHTML = `<span class="animate-spin mr-1">&orarr;</span> Scraping & Extracting ICPs...`;
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/campaigns/analyze-product', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+
+        if (data.value_proposition) {
+          document.getElementById('camp-value').value = data.value_proposition;
+        }
+        if (data.target_icps && data.target_icps.length > 0) {
+          const firstIcp = data.target_icps[0];
+          document.getElementById('camp-name').value = `${firstIcp.campaign_name} (${data.product_name.split('|')[0].trim()})`;
+          document.getElementById('camp-icp').value = firstIcp.icp_query;
+          showToast(`Extracted ${data.target_icps.length} ICP segments from ${url}! Form pre-filled.`, 'success');
+        }
+      } catch (err) {
+        showToast('Error analyzing product website', 'error');
+      } finally {
+        btn.innerHTML = `<i data-lucide="cpu" class="w-3.5 h-3.5"></i> Auto-Analyze Product`;
+        btn.disabled = false;
+        lucide.createIcons();
+      }
+    }
+
+    let globalCfZones = [];
+
+    async function handleFetchCloudflareZones() {
+      const token = document.getElementById('cf-api-token-input').value.trim();
+      if (!token) return showToast('Please enter your Cloudflare API token', 'error');
+
+      showToast('Connecting to Cloudflare API...');
+      try {
+        const res = await fetch('/api/cloudflare/zones', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ api_token: token })
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          return showToast(err.detail || 'Failed to authenticate with Cloudflare', 'error');
+        }
+        globalCfZones = await res.json();
+        const select = document.getElementById('cf-zone-select');
+        select.innerHTML = globalCfZones.map(z => `<option value="${z.id}" data-name="${z.name}">${z.name} (${z.status})</option>`).join('');
+        document.getElementById('cf-domain-select-container').classList.remove('hidden');
+        showToast(`Found ${globalCfZones.length} domains in your Cloudflare account!`, 'success');
+      } catch (err) {
+        showToast('Failed to connect to Cloudflare', 'error');
+      }
+    }
+
+    async function handleRunCloudflareSetup() {
+      const token = document.getElementById('cf-api-token-input').value.trim();
+      const select = document.getElementById('cf-zone-select');
+      const zoneId = select.value;
+      const domainName = select.options[select.selectedIndex].getAttribute('data-name');
+      const resBox = document.getElementById('cf-setup-result');
+
+      resBox.className = 'p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300';
+      resBox.innerHTML = `<span>Configuring SPF, DMARC, MX, and forwarding for <b>${domainName}</b> via Cloudflare API...</span>`;
+      resBox.classList.remove('hidden');
+
+      try {
+        const res = await fetch('/api/cloudflare/setup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            api_token: token,
+            zone_id: zoneId,
+            domain_name: domainName,
+            forward_to_email: 'vikash@viktron.ai',
+            redirect_target_url: 'https://viktron.ai'
+          })
+        });
+        const data = await res.json();
+        resBox.innerHTML = `
+          <div class="font-bold text-emerald-400 mb-1">Cloudflare Domain Configured Successfully!</div>
+          <div class="text-[11px] font-mono space-y-0.5 text-slate-300">
+            ${data.records_created.map(r => `<div>&bull; ${r}</div>`).join('')}
+          </div>
+          ${data.errors.length ? `<div class="text-[10px] text-amber-400 mt-1">${data.errors.join('<br>')}</div>` : ''}
+        `;
+        showToast(`Configured ${domainName} on Cloudflare!`);
+      } catch (err) {
+        showToast('Cloudflare automation failed', 'error');
+      }
+    }
+
+    // ==========================================
+    // Unified Outreach Mailbox (Explee-style)
+    // ==========================================
+    let currentMailboxFolder = 'all';
+    let selectedLeadId = null;
+    let allMailboxThreads = [];
+    let activeThreadDetail = null;
+
+    async function loadMailbox(folder = null) {
+      if (folder) currentMailboxFolder = folder;
+      const search = document.getElementById('mailbox-search')?.value.trim() || '';
+      try {
+        const wsParam = currentWorkspace !== 'all' ? `&workspace=${encodeURIComponent(currentWorkspace)}` : '';
+        const url = `/api/mailbox/threads?folder=${currentMailboxFolder}${search ? '&search=' + encodeURIComponent(search) : ''}${wsParam}`;
+        const res = await fetch(url);
+        allMailboxThreads = await res.json();
+
+        // Update nav badge with hot count
+        const hotCount = allMailboxThreads.filter(t => t.is_hot_lead || t.status === 'replied').length;
+        const badge = document.getElementById('nav-hot-badge');
+        if (badge) {
+          if (hotCount > 0) {
+            badge.innerText = `${hotCount} Hot`;
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
+
+        renderMailboxThreads(allMailboxThreads);
+        if (selectedLeadId && allMailboxThreads.some(t => t.id === selectedLeadId)) {
+          selectThread(selectedLeadId);
+        } else if (allMailboxThreads.length > 0) {
+          selectThread(allMailboxThreads[0].id);
+        } else {
+          const emptyPanel = document.getElementById('mailbox-detail-empty');
+          const contentPanel = document.getElementById('mailbox-detail-content');
+          if (emptyPanel) emptyPanel.classList.remove('hidden');
+          if (contentPanel) contentPanel.classList.add('hidden');
+        }
+      } catch (e) {
+        console.error('Mailbox error:', e);
+      }
+    }
+
+    function filterMailbox(folder) {
+      currentMailboxFolder = folder;
+      ['all', 'hot', 'sent'].forEach(f => {
+        const b = document.getElementById(`btn-mail-${f}`);
+        if (b) {
+          if (f === folder) {
+            b.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
+          } else {
+            b.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+          }
+        }
+      });
+      loadMailbox(folder);
+    }
+
+    function handleMailboxSearch(e) {
+      const val = document.getElementById('mailbox-search')?.value.trim();
+      const clearBtn = document.getElementById('btn-clear-mailbox-search');
+      if (clearBtn) {
+        if (val) clearBtn.classList.remove('hidden');
+        else clearBtn.classList.add('hidden');
+      }
+      loadMailbox();
+    }
+
+    function clearMailboxSearch() {
+      const el = document.getElementById('mailbox-search');
+      if (el) el.value = '';
+      const clearBtn = document.getElementById('btn-clear-mailbox-search');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      loadMailbox();
+    }
+
+    function renderMailboxThreads(threads) {
+      const c = document.getElementById('mailbox-threads-container');
+      if (!c) return;
+      const searchVal = document.getElementById('mailbox-search')?.value.trim();
+      if (!threads.length) {
+        if (searchVal) {
+          c.innerHTML = `
+            <div class="py-12 text-center text-slate-400 text-xs space-y-3 p-4">
+              <p>No conversation threads matching "<strong class="text-white">${searchVal}</strong>".</p>
+              <button onclick="clearMailboxSearch()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition shadow-md cursor-pointer">
+                Clear Search Filter
+              </button>
+            </div>
+          `;
+        } else {
+          c.innerHTML = `
+            <div class="py-12 text-center text-slate-500 text-xs space-y-2 p-4">
+              <p>No conversation threads found in workspace <b>'${currentWorkspace === 'all' ? 'All' : currentWorkspace}'</b>.</p>
+              <p class="text-[11px] text-slate-600">Dispatch an outreach batch to start conversations!</p>
+            </div>
+          `;
+        }
+        return;
+      }
+      c.innerHTML = threads.map(t => {
+        const initials = (t.contact_name || 'U').split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
+        const isSelected = t.id === selectedLeadId;
+        const timeStr = t.sent_at ? new Date(t.sent_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Recent';
+        const isHot = t.is_hot_lead || t.status === 'replied';
+
+        return `
+          <div onclick="selectThread(${t.id})" 
+            class="p-3 rounded-xl cursor-pointer transition flex items-start gap-3 border ${isSelected ? 'bg-indigo-950/40 border-indigo-500/50' : 'bg-slate-900/50 hover:bg-slate-800/60 border-slate-800/80'
+          }">
+            <div class="w-9 h-9 rounded-xl ${isHot ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-slate-800 text-slate-300 border border-slate-700'} flex items-center justify-center font-bold text-xs shrink-0">
+              ${initials}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold text-white truncate">${t.contact_name}</span>
+                <span class="text-[10px] text-slate-500 shrink-0">${timeStr}</span>
+              </div>
+              <div class="text-[11px] text-slate-400 truncate">${t.job_title} &bull; <span class="text-indigo-400">${t.company_name}</span></div>
+              <div class="text-[11px] text-slate-500 truncate mt-1">${t.snippet || t.subject}</div>
+              <div class="flex items-center gap-1.5 mt-2">
+                ${isHot ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">🔥 Hot</span>` : ''}
+                <span class="px-1.5 py-0.2 rounded text-[10px] text-slate-400 bg-slate-800 border border-slate-700">${t.campaign_name || 'Campaign'}</span>
+                <span class="text-[10px] text-slate-500 ml-auto">&bull; Step ${t.followup_step || 1}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    async function selectThread(leadId) {
+      selectedLeadId = leadId;
+      renderMailboxThreads(allMailboxThreads);
+      const emptyPanel = document.getElementById('mailbox-detail-empty');
+      const contentPanel = document.getElementById('mailbox-detail-content');
+
+      try {
+        const res = await fetch(`/api/mailbox/threads/${leadId}`);
+        if (!res.ok) return;
+        activeThreadDetail = await res.json();
+        const lead = activeThreadDetail.lead;
+
+        emptyPanel.classList.add('hidden');
+        contentPanel.classList.remove('hidden');
+
+        document.getElementById('thread-contact-name').innerText = lead.contact_name || 'Decision Maker';
+        document.getElementById('thread-job-title').innerText = lead.job_title || 'Executive';
+        document.getElementById('thread-company').innerText = lead.company_name || lead.company_domain;
+        document.getElementById('thread-email').innerText = lead.email;
+        document.getElementById('thread-email').href = `mailto:${lead.email}`;
+        document.getElementById('thread-campaign-badge').innerText = lead.campaign_name || 'Campaign';
+
+        const hotBadge = document.getElementById('thread-hot-badge');
+        if (lead.is_hot_lead) {
+          hotBadge.classList.remove('hidden');
+        } else {
+          hotBadge.classList.add('hidden');
+        }
+
+        // Setup Nudge snippet
+        document.getElementById('thread-nudge-snippet').innerText = activeThreadDetail.suggested_nudge;
+
+        // Render Conversation Messages Dynamically (Matching Explee Screenshot 2)
+        const msgList = document.getElementById('thread-messages-list');
+        const msgs = (activeThreadDetail.messages && activeThreadDetail.messages.length > 0) ? activeThreadDetail.messages : [{
+          direction: 'outbound',
+          sender: lead.sent_from_inbox || 'outreach@getagentirl.online',
+          subject: lead.personalized_subject || 'Outreach Pitch',
+          body: lead.personalized_body || 'No message body available.',
+          timestamp: lead.sent_at || lead.created_at
+        }];
+
+        let html = '';
+        msgs.forEach(m => {
+          const isOutbound = m.direction === 'outbound';
+          const timeStr = m.timestamp ? new Date(m.timestamp).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recent';
+
+          if (isOutbound) {
+            html += `
+              <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+                <div class="flex items-center justify-between text-xs pb-2 border-b border-slate-800/80">
+                  <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-[10px]">
+                      AI
+                    </div>
+                    <div>
+                      <span class="font-bold text-white">Alex Morgan</span>
+                      <span class="text-slate-500 text-[11px]">&lt;${m.sender || 'outreach@getagentirl.online'}&gt;</span>
+                    </div>
+                  </div>
+                  <div class="text-[11px] text-slate-500 flex items-center gap-1">
+                    <span>${timeStr}</span>
+                    <span class="text-emerald-400 font-bold ml-1">✓ Delivered</span>
+                  </div>
+                </div>
+                ${m.subject ? `<div class="text-xs font-semibold text-slate-200">Subject: ${m.subject}</div>` : ''}
+                <div class="text-xs text-slate-300 font-sans whitespace-pre-wrap leading-relaxed">${m.body || ''}</div>
+              </div>
+            `;
+          } else {
+            html += `
+              <div class="p-4 rounded-xl bg-indigo-950/40 border border-indigo-500/40 space-y-2">
+                <div class="flex items-center justify-between text-xs pb-2 border-b border-indigo-500/20">
+                  <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-bold text-[10px]">
+                      RE
+                    </div>
+                    <div>
+                      <span class="font-bold text-white">${lead.contact_name || 'Prospect'}</span>
+                      <span class="text-slate-400 text-[11px]">&lt;${lead.email}&gt;</span>
+                    </div>
+                  </div>
+                  <span class="text-[11px] text-slate-400">${timeStr}</span>
+                </div>
+                <div class="text-xs text-white font-sans whitespace-pre-wrap leading-relaxed">${m.body || ''}</div>
+              </div>
+
+              <!-- Explee Hand-off Banner: Joined the conversation (Matching Screenshot 2) -->
+              <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 font-semibold flex items-center justify-between">
+                <span class="flex items-center gap-2">
+                  <i data-lucide="user-plus" class="w-4 h-4 text-amber-400"></i>
+                  <span>Joined the conversation: <b>vikash@viktron.ai</b></span>
+                </span>
+                <span class="text-[10px] text-amber-400/80 bg-amber-500/20 px-2 py-0.5 rounded">Auto-CC Active</span>
+              </div>
+            `;
+          }
+        });
+
+        html += `
+          <div class="flex items-center justify-center gap-2 text-[11px] text-slate-500 py-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>All prospect replies automatically routed & CC'd to <b>vikash@viktron.ai</b></span>
+          </div>
+        `;
+        msgList.innerHTML = html;
+        lucide.createIcons();
+      } catch (err) {
+        console.error('Thread detail error:', err);
+      }
+    }
+
+    function applyNudgeCopy() {
+      if (activeThreadDetail && activeThreadDetail.suggested_nudge) {
+        document.getElementById('reply-body-input').value = activeThreadDetail.suggested_nudge;
+        showToast('Nudge template loaded into reply composer!');
+      }
+    }
+
+    function dismissNudgeCard() {
+      document.getElementById('thread-nudge-card').classList.add('hidden');
+    }
+
+    function insertCalLink() {
+      const ta = document.getElementById('reply-body-input');
+      const link = (activeThreadDetail && activeThreadDetail.booking_url) || 'https://cal.viktron.ai/vikash/15min';
+      ta.value = ta.value ? `${ta.value}\n\nGrab a 15-min slot here: ${link}` : `Grab a 15-min slot here: ${link}`;
+      showToast('Booking link inserted!');
+    }
+
+    async function sendThreadReply() {
+      if (!selectedLeadId) return;
+      const body = document.getElementById('reply-body-input').value.trim();
+      if (!body) return showToast('Please enter a message to send', 'error');
+
+      const btn = document.getElementById('btn-send-reply');
+      btn.innerHTML = `<span class="animate-spin mr-1">&orarr;</span> Relaying...`;
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/mailbox/reply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            lead_id: selectedLeadId,
+            body: body,
+            cc_email: 'vikash@viktron.ai'
+          })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showToast(`Reply sent via VPS Relay to ${data.recipient}!`);
+          document.getElementById('reply-body-input').value = '';
+          selectThread(selectedLeadId);
+        } else {
+          showToast(data.detail || 'Failed to dispatch reply', 'error');
+        }
+      } catch (e) {
+        showToast('Relay connection error', 'error');
+      } finally {
+        btn.innerHTML = `<i data-lucide="send" class="w-3.5 h-3.5"></i> Send Reply`;
+        btn.disabled = false;
+        lucide.createIcons();
+      }
+    }
+
+    async function toggleHotTag() {
+      if (!selectedLeadId) return;
+      const lead = activeThreadDetail?.lead;
+      const newTag = lead?.is_hot_lead ? 'cleared' : 'hot';
+      const res = await fetch(`/api/mailbox/threads/${selectedLeadId}/tag`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tag: newTag })
+      });
+      if (res.ok) {
+        showToast(newTag === 'hot' ? 'Marked as 🔥 Hot Lead!' : 'Tag cleared');
+        loadMailbox();
+        selectThread(selectedLeadId);
+      }
+    }
+
+    async function markMeetingBooked() {
+      if (!selectedLeadId) return;
+      const res = await fetch(`/api/mailbox/threads/${selectedLeadId}/tag`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tag: 'meeting_booked' })
+      });
+      if (res.ok) {
+        showToast('Marked as 📅 Meeting Booked!');
+        loadMailbox();
+        selectThread(selectedLeadId);
+      }
+    }
+
+    // Auto-polling for real-time campaign & discovery progress
+    let pollInterval = null;
+    function startAutoPoll() {
+      if (pollInterval) clearInterval(pollInterval);
+      pollInterval = setInterval(async () => {
+        try {
+          const res = await fetch('/api/campaigns');
+          const camps = await res.json();
+          const isBusy = camps.some(c => c.status === 'discovering' || c.status === 'sending');
+          if (isBusy) {
+            loadDashboard();
+            const activeTab = document.querySelector('.tab-btn.bg-indigo-500\\/10')?.id;
+            if (activeTab === 'tab-campaigns') loadCampaigns();
+            if (activeTab === 'tab-leads') loadLeads();
+          }
+        } catch (e) { }
+      }, 3000);
+    }
+
+    // ==========================================
+    // Research Lab Addon
+    // ==========================================
+    let researchRecords = [];
+    let activeResearchId = null;
+    let selectedPlanRecordIds = new Set();
+    let lastDraftPlan = null;
+
+    function escHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function loadResearchRecords() {
+      try {
+        const res = await fetch('/api/research');
+        if (!res.ok) return;
+        researchRecords = await res.json();
+        renderResearchList();
+        if (activeResearchId) {
+          const found = researchRecords.find(r => r.id === activeResearchId);
+          if (found) renderResearchDetail(found);
+        } else if (researchRecords.length > 0) {
+          selectResearchRecord(researchRecords[0].id);
+        }
+      } catch (e) {
+        console.error('Research load error:', e);
+      }
+      loadLinkedInStatus();
+    }
+
+    async function loadLinkedInStatus() {
+      const box = document.getElementById('linkedin-oauth-status-box');
+      const disBtn = document.getElementById('btn-linkedin-disconnect');
+      if (!box) return;
+      try {
+        const res = await fetch('/api/auth/linkedin/status', { credentials: 'include' });
+        const data = await res.json();
+        if (!data.configured) {
+          box.innerText = 'Not configured: add LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET in Settings or .env.';
+          disBtn?.classList.add('hidden');
+          return;
+        }
+        if (data.permission_error) {
+          box.innerText = 'Permission error: ' + data.permission_error;
+          disBtn?.classList.remove('hidden');
+          return;
+        }
+        if (data.connected) {
+          const name = data.authorized_profile?.name || 'Connected member';
+          box.innerText = `Connected (${name}) · Scopes: ${(data.granted_scopes || []).join(', ') || 'none'}`;
+          disBtn?.classList.remove('hidden');
+        } else {
+          box.innerText = `Ready · Click Connect LinkedIn OAuth (scopes: ${(data.requested_scopes || []).join(', ')})`;
+          disBtn?.classList.add('hidden');
+        }
+      } catch {
+        box.innerText = 'LinkedIn OAuth status unavailable.';
+      }
+    }
+
+    let linkedInPopupRef = null;
+    window.addEventListener('message', (event) => {
+      if (event.origin !== window.location.origin) return;
+      if (!linkedInPopupRef || event.source !== linkedInPopupRef) return;
+      if (event.data && event.data.type === 'OAUTH_AUTH_SUCCESS') {
+        linkedInPopupRef = null;
+        showToast('LinkedIn OAuth connected.');
+        loadLinkedInStatus();
+      } else if (event.data && event.data.type === 'OAUTH_AUTH_ERROR') {
+        linkedInPopupRef = null;
+        showToast(event.data.error || 'LinkedIn OAuth failed', 'error');
+      }
+    });
+
+    async function handleConnectLinkedIn() {
+      try {
+        const res = await fetch('/api/auth/linkedin/url', { credentials: 'include' });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail?.message || data.detail || 'LinkedIn OAuth not configured', 'error');
+          return;
+        }
+        const win = window.open(data.url, 'linkedin_oauth_popup', 'width=600,height=700');
+        if (!win) {
+          showToast('Popup blocked. Please allow popups for LinkedIn sign-in.', 'error');
+          return;
+        }
+        linkedInPopupRef = win;
+      } catch {
+        showToast('Failed to start LinkedIn OAuth flow', 'error');
+      }
+    }
+
+    async function handleDisconnectLinkedIn() {
+      await fetch('/api/auth/linkedin/logout', { method: 'POST', credentials: 'include' });
+      showToast('Disconnected LinkedIn OAuth session.');
+      loadLinkedInStatus();
+    }
+
+    function togglePlanRecord(id, checked) {
+      if (checked) {
+        if (selectedPlanRecordIds.size >= 10) {
+          showToast('Maximum 10 records per draft plan', 'error');
+          renderResearchList();
+          return;
+        }
+        selectedPlanRecordIds.add(id);
+      } else {
+        selectedPlanRecordIds.delete(id);
+      }
+      const el = document.getElementById('research-selected-count');
+      if (el) el.innerText = String(selectedPlanRecordIds.size);
+    }
+
+    function renderResearchList() {
+      const box = document.getElementById('research-records-list');
+      if (!box) return;
+      if (!researchRecords.length) {
+        box.innerHTML = '<div class="py-8 text-center text-xs text-slate-500">No research records yet. Research a company website to begin.</div>';
+        return;
+      }
+      box.innerHTML = researchRecords.map(r => {
+        const isSel = r.id === activeResearchId;
+        const checked = selectedPlanRecordIds.has(r.id) ? 'checked' : '';
+        const urlProv = r.provenance?.canonical_website_url || 'company_website';
+        const isReviewed = r.review_status === 'reviewed';
+        return `
+          <div class="p-3 rounded-xl border ${isSel ? 'bg-indigo-950/40 border-indigo-500/50' : 'bg-slate-900/60 border-slate-800'} flex items-start gap-3">
+            <input type="checkbox" ${checked} onchange="togglePlanRecord(${r.id}, this.checked)"
+              aria-label="Select ${escHtml(r.website_domain)} for draft plan"
+              class="mt-1 rounded border-slate-700 bg-slate-950 text-indigo-500">
+            <button type="button" onclick="selectResearchRecord(${r.id})" class="flex-1 text-left min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-white truncate">${escHtml(r.website_title || r.website_domain)}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded ${isReviewed ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'} border shrink-0">
+                  ${isReviewed ? 'reviewed' : 'pending_review'}
+                </span>
+              </div>
+              <div class="text-[11px] text-indigo-400 truncate mt-0.5">${escHtml(r.canonical_website_url)}</div>
+              <div class="text-[10px] text-slate-500 mt-1 flex flex-wrap items-center gap-3">
+                <span>${escHtml(r.source_type || 'company_website')}</span>
+                <span>${escHtml(urlProv)}</span>
+                <span>${(r.found_emails || []).length} emails</span>
+                <span>${(r.linkedin_links || []).length} LinkedIn links</span>
+              </div>
+            </button>
+          </div>
+        `;
+      }).join('');
+      const countEl = document.getElementById('research-selected-count');
+      if (countEl) countEl.innerText = String(selectedPlanRecordIds.size);
+    }
+
+    function selectResearchRecord(id) {
+      activeResearchId = id;
+      const rec = researchRecords.find(r => r.id === id);
+      renderResearchList();
+      if (rec) renderResearchDetail(rec);
+    }
+
+    function renderResearchDetail(rec) {
+      const panel = document.getElementById('research-detail-panel');
+      if (!panel) return;
+      panel.classList.remove('hidden');
+      document.getElementById('research-detail-title').innerText = rec.website_title || rec.website_domain;
+      const urlEl = document.getElementById('research-detail-url');
+      urlEl.innerText = rec.canonical_website_url;
+      urlEl.href = rec.canonical_website_url;
+
+      const revBtn = document.getElementById('btn-toggle-review');
+      if (revBtn) {
+        const isRev = rec.review_status === 'reviewed';
+        revBtn.innerText = isRev ? 'Reviewed ✓' : 'Mark Reviewed';
+      }
+
+      const badges = [];
+      const prov = rec.provenance || {};
+      if (rec.source_type) badges.push(`Source: ${rec.source_type}`);
+      if (prov.canonical_website_url) badges.push(`URL: ${prov.canonical_website_url}`);
+      if (rec.created_at) badges.push(`Captured: ${rec.created_at}`);
+      if (prov.manual_linkedin_notes) badges.push(`Notes: ${prov.manual_linkedin_notes}`);
+      document.getElementById('research-detail-badges').innerHTML = badges
+        .map(b => `<span class="px-2 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300 border border-slate-700">${escHtml(b)}</span>`)
+        .join('');
+
+      document.getElementById('research-detail-desc').innerText = rec.description || 'No meta description published on website.';
+      document.getElementById('research-detail-summary').innerText = rec.content_summary || 'No text summary extracted.';
+
+      const emailsEl = document.getElementById('research-detail-emails');
+      const emails = rec.found_emails || [];
+      emailsEl.innerHTML = emails.length
+        ? emails.map(e => `<div class="font-mono text-[11px] text-emerald-300">${escHtml(e)}</div>`).join('')
+        : '<div class="text-slate-500">No published emails found on site.</div>';
+
+      const lnEl = document.getElementById('research-detail-linkedin');
+      const links = rec.linkedin_links || [];
+      lnEl.innerHTML = links.length
+        ? links.map(u => `<a href="${escHtml(u)}" target="_blank" rel="noopener noreferrer" class="block text-indigo-400 hover:underline truncate">Open external profile: ${escHtml(u)}</a>`).join('')
+        : '<div class="text-slate-500">No outbound LinkedIn links found on company website.</div>';
+
+      document.getElementById('research-detail-notes').value = rec.manual_linkedin_notes || '';
+      const leadLabelEl = document.getElementById('research-detail-lead-label');
+      if (leadLabelEl) leadLabelEl.value = rec.lead_label || '';
+    }
+
+    async function handleToggleResearchReview() {
+      if (!activeResearchId) return;
+      const rec = researchRecords.find(r => r.id === activeResearchId);
+      if (!rec) return;
+      const nextStatus = rec.review_status === 'reviewed' ? 'pending_review' : 'reviewed';
+      const res = await fetch(`/api/research/${activeResearchId}/review`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ review_status: nextStatus })
+      });
+      if (res.ok) {
+        showToast(nextStatus === 'reviewed' ? 'Research record marked reviewed.' : 'Marked pending review.');
+        await loadResearchRecords();
+      }
+    }
+
+    async function handleResearchWebsite(e) {
+      e.preventDefault();
+      const url = document.getElementById('research-url-input').value.trim();
+      const confirmed = document.getElementById('research-url-confirmed').checked;
+      const btn = document.getElementById('btn-research-website');
+      btn.disabled = true;
+      btn.innerText = 'Researching...';
+
+      try {
+        const res = await fetch('/api/research/website', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url,
+            source_type: 'company_website',
+            user_confirmed_url: confirmed,
+            max_depth: 1
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || 'Research blocked or failed', 'error');
+          return;
+        }
+        showToast(`Researched ${data.record.website_domain}`);
+        activeResearchId = data.record.id;
+        selectedPlanRecordIds.add(data.record.id);
+        await loadResearchRecords();
+      } catch (err) {
+        showToast('Research request failed', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="search" class="w-3.5 h-3.5"></i> Research Website`;
+        lucide.createIcons();
+      }
+    }
+
+    async function handleSaveResearchNotes() {
+      if (!activeResearchId) return;
+      const notes = document.getElementById('research-detail-notes').value;
+      const leadLabel = (document.getElementById('research-detail-lead-label')?.value || '').trim();
+      const res = await fetch(`/api/research/${activeResearchId}/linkedin-notes`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ manual_linkedin_notes: notes, lead_label: leadLabel })
+      });
+      if (res.ok) {
+        showToast('Manual notes & lead association saved with user_note provenance');
+        await loadResearchRecords();
+      } else {
+        const err = await res.json();
+        showToast(err.detail || 'Could not save notes', 'error');
+      }
+    }
+
+    async function handleGenerateResearchPlan() {
+      const ids = Array.from(selectedPlanRecordIds);
+      const valueProp = document.getElementById('research-plan-value-prop').value.trim();
+      if (!ids.length) return showToast('Select at least 1 saved research record first', 'error');
+      if (!valueProp) return showToast('Enter your product/value proposition first', 'error');
+
+      const btn = document.getElementById('btn-generate-research-plan');
+      btn.disabled = true;
+      btn.innerText = 'Generating preview...';
+      try {
+        const res = await fetch('/api/research/plan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ record_ids: ids, value_proposition: valueProp })
+        });
+        const data = await res.json();
+        if (!res.ok) return showToast(data.detail || 'Plan generation failed', 'error');
+        lastDraftPlan = data;
+        const out = document.getElementById('research-plan-output');
+        out.classList.remove('hidden');
+        out.innerHTML = `
+          <div class="font-bold text-emerald-300">Preview Only — No Campaign Created &middot; 0 Emails Sent</div>
+          <div class="text-white font-semibold">${escHtml(data.plan.campaign_name)}</div>
+          <div class="text-slate-300">${escHtml(data.plan.target_icp_summary)}</div>
+          <button type="button" onclick="applyDraftPlanToCampaignForm()"
+            class="mt-2 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs">
+            Copy Draft Into Campaign Builder
+          </button>
+        `;
+      } catch (e) {
+        showToast('Draft plan error', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="file-text" class="w-3.5 h-3.5"></i> Generate Draft Plan (Preview Only)`;
+        lucide.createIcons();
+      }
+    }
+
+    function applyDraftPlanToCampaignForm() {
+      if (!lastDraftPlan?.plan) return;
+      const valueProp = document.getElementById('research-plan-value-prop').value.trim();
+      switchTab('campaigns');
+      const nameEl = document.getElementById('camp-name');
+      const icpEl = document.getElementById('camp-icp');
+      const valEl = document.getElementById('camp-value');
+      if (nameEl) nameEl.value = lastDraftPlan.plan.campaign_name || '';
+      if (icpEl) icpEl.value = lastDraftPlan.plan.target_icp_summary || '';
+      if (valEl) valEl.value = valueProp;
+      showToast('Draft plan copied into campaign form. Review and confirm manually.');
+    }
+
+    function handleClearBrowserSession() {
+      if (window.OpenExpleeAndroid && typeof window.OpenExpleeAndroid.clearBrowserSession === 'function') {
+        window.OpenExpleeAndroid.clearBrowserSession();
+      }
+      showToast('Browser WebView session data cleared (SQLite settings preserved).');
+    }
+
+    // Initial load
+    loadDashboard();
+    startAutoPoll();
+  </script>
+</body>
+
+</html>
