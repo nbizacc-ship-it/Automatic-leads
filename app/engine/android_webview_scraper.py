@@ -9,6 +9,7 @@ without ever navigating to or fetching LinkedIn URLs.
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Set
 from urllib.parse import urljoin, urlparse
@@ -51,10 +52,20 @@ async def _invoke_renderer(url: str, timeout_ms: int = 15000) -> Optional[Dict[s
     if _registered_renderer is None:
         return None
     async with _render_lock:
-        result = _registered_renderer(url, timeout_ms)
+        if hasattr(_registered_renderer, "renderPageJson"):
+            result = _registered_renderer.renderPageJson(url, timeout_ms)
+        else:
+            result = _registered_renderer(url, timeout_ms)
         if asyncio.iscoroutine(result) or isinstance(result, Awaitable):
             result = await asyncio.wait_for(result, timeout=(timeout_ms / 1000.0) + 5.0)
-        return dict(result) if result else None
+        if not result:
+            return None
+        if isinstance(result, str):
+            parsed = json.loads(result)
+            return dict(parsed) if isinstance(parsed, dict) else None
+        if hasattr(result, "entrySet"):
+            return {str(entry.getKey()): entry.getValue() for entry in result.entrySet()}
+        return dict(result)
 
 
 def extract_company_intel_from_html(

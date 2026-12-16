@@ -256,5 +256,79 @@ class SchemaMigrationTests(unittest.TestCase):
         conn.close()
 
 
+class AndroidConfigAndBridgeTests(unittest.TestCase):
+    def test_settings_from_env_supports_android_mode_and_aliases(self):
+        from app.config import Settings
+
+        saved = {
+            k: os.environ.get(k)
+            for k in ("OPENEXPLEE_ANDROID", "LINKEDIN_CLIENT_ID", "smtp_host", "MAX_DAILY_SENDS_PER_INBOX")
+        }
+        try:
+            os.environ["OPENEXPLEE_ANDROID"] = "1"
+            os.environ["LINKEDIN_CLIENT_ID"] = "li_test_cid"
+            os.environ["smtp_host"] = "imap.example.com"
+            os.environ["MAX_DAILY_SENDS_PER_INBOX"] = "25"
+
+            cfg = Settings.from_env(env_file="/nonexistent/.env")
+            self.assertTrue(cfg.android_mode)
+            self.assertEqual(cfg.host, "127.0.0.1")
+            self.assertEqual(cfg.default_llm_provider, "gemini")
+            self.assertEqual(cfg.sellbird_db_path, "")
+            self.assertEqual(cfg.linkedin_client_id, "li_test_cid")
+            self.assertEqual(cfg.imap_host, "imap.example.com")
+            self.assertEqual(cfg.max_daily_sends_per_inbox, 25)
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+    def test_android_entry_and_webview_json_renderer_bridge(self):
+        import importlib.util
+        import json
+        import tempfile
+        from python.android_entry import configure_android_env
+
+        with tempfile.TemporaryDirectory() as tmp:
+            configure_android_env(
+                f"{tmp}/openexplee.db",
+                f"{tmp}/openexplee_static",
+            )
+            self.assertEqual(os.environ.get("OPENEXPLEE_ANDROID"), "1")
+            self.assertEqual(os.environ.get("DATABASE_PATH"), f"{tmp}/openexplee.db")
+            self.assertEqual(os.environ.get("OPENEXPLEE_STATIC_DIR"), f"{tmp}/openexplee_static")
+
+        injected_bs4 = False
+        if importlib.util.find_spec("bs4") is None:
+            fake_bs4 = MagicMock()
+            sys.modules["bs4"] = fake_bs4
+            injected_bs4 = True
+
+        try:
+            from app.engine.android_webview_scraper import (
+                _invoke_renderer,
+                register_android_page_renderer,
+            )
+
+            def fake_json_renderer(url: str, timeout_ms: int) -> str:
+                return json.dumps({
+                    "final_url": url,
+                    "html": "<html><head><title>Acme</title></head><body><p>Hello</p></body></html>",
+                })
+
+            register_android_page_renderer(fake_json_renderer)
+            try:
+                rendered = asyncio.run(_invoke_renderer("https://acme.io", timeout_ms=5000))
+                self.assertEqual(rendered["final_url"], "https://acme.io")
+                self.assertIn("<title>Acme</title>", rendered["html"])
+            finally:
+                register_android_page_renderer(None)
+        finally:
+            if injected_bs4:
+                sys.modules.pop("bs4", None)
+
+
 if __name__ == "__main__":
     unittest.main()

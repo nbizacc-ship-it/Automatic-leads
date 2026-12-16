@@ -60,11 +60,11 @@ class LinkedInNotesUpdate(BaseModel):
 
 
 class ReviewStatusUpdate(BaseModel):
-    review_status: str = Field(..., pattern="^(pending_review|reviewed)$")
+    review_status: str = Field(..., min_length=1, max_length=32)
 
 
 class ResearchPlanRequest(BaseModel):
-    record_ids: List[int] = Field(..., min_length=1, max_length=MAX_PLAN_RECORDS)
+    record_ids: List[int] = Field(...)
     value_proposition: str = Field(..., min_length=3, max_length=2000)
     product_name: Optional[str] = Field(default=None, max_length=200)
     require_reviewed: bool = Field(default=False)
@@ -333,6 +333,11 @@ async def update_research_linkedin_notes(record_id: int, req: LinkedInNotesUpdat
 @router.patch("/{record_id}/review")
 async def update_research_review_status(record_id: int, req: ReviewStatusUpdate):
     """Marks a research record as reviewed or pending_review before campaign planning."""
+    if req.review_status not in ("pending_review", "reviewed"):
+        raise HTTPException(
+            status_code=422,
+            detail="review_status must be 'pending_review' or 'reviewed'.",
+        )
     conn = await get_db_connection()
     try:
         cur = await conn.execute("SELECT id FROM research_records WHERE id = ?", (record_id,))
@@ -373,6 +378,11 @@ async def generate_draft_research_plan(req: ResearchPlanRequest):
 
     Never inserts a campaign, enables auto-send, or sends any email.
     """
+    if not req.record_ids or len(req.record_ids) > MAX_PLAN_RECORDS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Select between 1 and {MAX_PLAN_RECORDS} research records.",
+        )
     unique_ids = list(dict.fromkeys(req.record_ids))[:MAX_PLAN_RECORDS]
     placeholders = ",".join("?" for _ in unique_ids)
 
