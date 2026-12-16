@@ -41,7 +41,7 @@ jobs:
 
       - name: Stage Python backend and static assets
         working-directory: android
-        run: gradle :app:syncOpenExpleePython :app:syncOpenExpleeAssets --no-daemon
+        run: gradle :app:stageOpenExpleeBackend :app:stageOpenExpleeStatic --no-daemon
 
       - name: Build Debug APK
         working-directory: android

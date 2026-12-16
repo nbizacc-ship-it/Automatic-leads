@@ -4,7 +4,7 @@ plugins {
     id("com.chaquo.python")
 }
 
-val syncOpenExpleePython by tasks.registering(Sync::class) {
+val stageOpenExpleeBackend by tasks.registering(Sync::class) {
     into(layout.projectDirectory.dir("src/main/python"))
     from("../../app") {
         into("app")
@@ -17,7 +17,7 @@ val syncOpenExpleePython by tasks.registering(Sync::class) {
     }
 }
 
-val syncOpenExpleeAssets by tasks.registering(Sync::class) {
+val stageOpenExpleeStatic by tasks.registering(Sync::class) {
     into(layout.projectDirectory.dir("src/main/assets/openexplee_static"))
     from("../../app/static")
 }
@@ -68,19 +68,21 @@ chaquopy {
 }
 
 tasks.named("preBuild") {
-    dependsOn(syncOpenExpleePython, syncOpenExpleeAssets)
+    dependsOn(stageOpenExpleeBackend, stageOpenExpleeStatic)
 }
 
 tasks.matching {
-    it.name.contains("Python", ignoreCase = true)
+    (it.name.startsWith("merge") || it.name.startsWith("generate") || it.name.startsWith("extract")) &&
+        it.name.contains("Python", ignoreCase = true)
 }.configureEach {
-    dependsOn(syncOpenExpleePython)
+    dependsOn(stageOpenExpleeBackend)
 }
 
 tasks.matching {
-    it.name.contains("Assets", ignoreCase = true)
+    (it.name.startsWith("merge") || it.name.startsWith("generate")) &&
+        it.name.contains("Assets", ignoreCase = true)
 }.configureEach {
-    dependsOn(syncOpenExpleeAssets)
+    dependsOn(stageOpenExpleeStatic)
 }
 
 dependencies {
